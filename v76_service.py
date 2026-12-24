@@ -2417,7 +2417,8 @@ class Service76(object):
             return {"ok": True, "has_update": False, "configured": False,
                     "message": "未配置更新源，请在「设置 → 更新源」填写 GitHub 更新源地址"}
         try:
-            r = requests.get(base + "/version.json", timeout=5, headers={"Cache-Control": "no-cache"})
+            r = requests.get(base + "/version.json?t=%d" % int(time.time()),
+                             timeout=5, headers={"Cache-Control": "no-cache"})
             if r.status_code != 200:
                 return {"ok": False, "has_update": False, "configured": True,
                         "error": "HTTP %s" % r.status_code,

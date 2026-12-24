@@ -101,9 +101,10 @@ def _clean(v):
 class BrowserSession:
     """无头 Edge/Chrome，仅用于通过官网页面 JS 校验并领取会话 Cookie。"""
 
-    def __init__(self, headless=True, no_proxy=False):
+    def __init__(self, headless=True, no_proxy=False, cancel_event=None):
         self.headless = headless
         self.no_proxy = bool(no_proxy)
+        self.cancel_event = cancel_event
         self.proc = None
         self.ws = None
         self.tempdir = None
@@ -111,6 +112,10 @@ class BrowserSession:
         self._id = 0
         self.browser_path = find_browser()
         self._start()
+
+    def _check_cancel(self):
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise CollectCancelled()
 
     def _start(self):
         self.tempdir = tempfile.mkdtemp(prefix="jcjc_edge_")
@@ -145,6 +150,7 @@ class BrowserSession:
         deadline = time.time() + 20
         last_err = None
         while time.time() < deadline:
+            self._check_cancel()
             if self.proc.poll() is not None:
                 raise BrowserError("浏览器启动后立即退出，可能被安全软件拦截。")
             try:
@@ -244,13 +250,44 @@ class BrowserSession:
                 with self._pending_lock:
                     self._pending.pop(mid, None)
                 raise BrowserError("浏览器发送失败")
-        if not ev.wait(timeout):
-            with self._pending_lock:
-                self._pending.pop(mid, None)
-            raise BrowserError("浏览器响应超时")
+        end = time.monotonic() + max(0.1, float(timeout or 30))
+        while True:
+            self._check_cancel()
+            remain = end - time.monotonic()
+            if remain <= 0:
+                with self._pending_lock:
+                    self._pending.pop(mid, None)
+                raise BrowserError("浏览器响应超时")
+            if ev.wait(min(0.05, remain)):
+                break
         if "error" in holder:
             raise BrowserError("浏览器调用失败：%s" % holder["error"])
         return holder.get("result", {})
+
+    def abort(self):
+        """停止时立即断开 CDP 连接并唤醒所有等待者，避免等待长超时。"""
+        with self._pending_lock:
+            items = list(self._pending.values())
+            self._pending.clear()
+        for ev, holder in items:
+            holder["error"] = {"message": "采集已停止"}
+            ev.set()
+        ws, self.ws = self.ws, None
+        if ws is not None:
+            try:
+                ws.close()
+            except Exception:
+                pass
+        if self.proc is not None:
+            try:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   creationflags=0x08000000, timeout=4)
+                else:
+                    self.proc.kill()
+            except Exception:
+                pass
 
     def evaluate(self, expr, timeout_s=30):
         r = self.call("Runtime.evaluate", {
@@ -299,19 +336,26 @@ class BrowserSession:
         deadline = time.time() + 20
         ready = False
         while time.time() < deadline:
+            self._check_cancel()
             try:
                 state = self.evaluate("document.readyState")
                 title = self.evaluate("document.title") or ""
                 if state == "complete" and ("检验检测" in title or "认证认可" in title or "公共服务" in title):
                     ready = True
                     break
+            except CollectCancelled:
+                raise
             except Exception:
                 pass
-            time.sleep(0.35)
-        if not ready:
-            time.sleep(1.2)
-        else:
-            time.sleep(0.7)
+            end = min(deadline, time.time() + 0.35)
+            while time.time() < end:
+                self._check_cancel()
+                time.sleep(min(0.05, max(0.0, end - time.time())))
+        self._check_cancel()
+        end = time.time() + (0.7 if ready else 1.2)
+        while time.time() < end:
+            self._check_cancel()
+            time.sleep(min(0.05, max(0.0, end - time.time())))
 
     def seed_cookies(self):
         ua = self.evaluate("navigator.userAgent") or ""
@@ -470,7 +514,7 @@ class CookieManager:
 class HttpPool:
     """并发安全的 HTTP 客户端：线程本地 requests.Session + 自动重试/会话轮换。"""
 
-    def __init__(self, log_cb, cancel_event, rotate_every=1000, timeout=(4, 10), cm=None,
+    def __init__(self, log_cb, cancel_event, rotate_every=1000, timeout=(3, 6), cm=None,
                  max_attempts=7, cooldown_base=3.0, min_interval=0.04, max_concurrent=8):
         self.log = log_cb or (lambda s: None)
         self.cancel_event = cancel_event or threading.Event()
@@ -566,6 +610,9 @@ class HttpPool:
         return wait
 
     def _session(self):
+        self.check_cancel()
+        if self._closed:
+            raise RuntimeError("连接池已关闭")
         gen, ua, cks = self.cm.snapshot()
         s = getattr(self.tls, "s", None)
         if s is None:
@@ -608,25 +655,32 @@ class HttpPool:
             return self.cm.gen
 
     def _browser_request(self, method, path, params=None, data=None):
+        self.check_cancel()
         if self._browser_dead or self._closed:
             return None
         with self._browser_req_lock:
+            self.check_cancel()
             if self._browser_dead or self._closed:
                 return None
             if self._browser is None:
                 try:
-                    self._browser = BrowserSession()
+                    self._browser = BrowserSession(cancel_event=self.cancel_event)
+                except CollectCancelled:
+                    raise
                 except Exception as e:
                     self._browser_dead = True
                     self.log("浏览器通道启动失败：%s" % str(e)[:80])
                     return None
             for attempt in range(2):
+                self.check_cancel()
                 try:
                     j = self._browser.api_json(method, path, params=params, data=data)
                     if not self._browser_logged:
                         self._browser_logged = True
                         self.log("检测到官网接口要求浏览器会话，已切换浏览器通道采集。")
                     return j
+                except CollectCancelled:
+                    raise
                 except Exception:
                     if attempt == 0:
                         # 页面校验 Cookie 过期时重新加载页面后再试一次
@@ -636,9 +690,28 @@ class HttpPool:
                             break
             return None
 
+    def cancel_now(self):
+        """停止时立即中断在途 HTTP 请求与浏览器通道，使停止响应控制在 2-3 秒。"""
+        self.cancel_event.set()
+        self._closed = True
+        browser = self._browser
+        if browser is not None:
+            try:
+                browser.abort()
+            except Exception:
+                pass
+        with self._sess_lock:
+            for s in self._sessions:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+            self._sessions = []
+
     def request(self, method, path, params=None, data=None):
+        self.check_cancel()
         if self._closed:
-            raise RuntimeError("连接池已关闭")
+            raise CollectCancelled()
         url = "https://cx.cnca.cn" + path
         last = None
         for attempt in range(self.max_attempts):
@@ -1234,6 +1307,11 @@ class CollectTask:
                     if official:
                         official_ids.add(cid)
                     added += 1
+            if official:
+                for r in rows or []:
+                    cid = _clean(r.get("certId"))
+                    if cid:
+                        official_ids.add(cid)
             return added
 
         workers = max(2, min(8, int(self.workers or 8)))
@@ -1313,7 +1391,16 @@ class CollectTask:
             cities = [c for c in (_regions.PROVINCE_CITIES.get(province) or []) if c != province]
             if cities:
                 _run_terms(cities, official=False, require_province=True, track=True)
-                supplement_total = max(0, len(rows_by_id) - official_unique)
+            # 简称对照里确属本省、但地市词未覆盖的机构兜底并入（零额外请求，提升召回）
+            if short and short != province and alias_rows:
+                alias_added = _add([r for r in alias_rows
+                                    if _regions.addr_in_province(_clean(r.get("addr")), province)],
+                                   official=False, require_province=True)
+                if alias_added:
+                    supplement_terms.append({"term": "简称对照补充", "rows": alias_in_province,
+                                             "added": alias_added})
+            supplement_total = max(0, len(rows_by_id) - official_unique)
+            if cities:
                 self._notice("【%s】地市补充 %d 家（%d 个地市词，均为地址未写省名的本省机构；"
                              "来源明细见“口径说明”）。" % (
                                  province, supplement_total, len(cities)))

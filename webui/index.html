@@ -837,7 +837,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.0.1 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.0.2 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -926,7 +926,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.0.1</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.0.2</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">
@@ -996,6 +996,26 @@
       </div>
       <label class="pf"><span class="pf-l">备注</span><input class="ctl" id="vaultInNote" type="text" maxlength="500"></label>
       <div class="co-foot"><button class="tlink" type="button" data-close>取消</button><button class="btn-l1 btn-sm" id="btnVaultSave" type="button">保存</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：首次启动存储位置引导（必须设置后才能进入） ===== -->
+<div class="mask hidden" id="mStorageFirst" role="dialog" aria-modal="true" aria-labelledby="sfTitle" tabindex="-1">
+  <div class="modal modal-storage-first">
+    <div class="mhead">
+      <h2 class="mtitle" id="sfTitle">首次启动 · 设置存储位置</h2>
+    </div>
+    <div class="co-body">
+      <div class="sf-notice">肯度助手是单文件程序，需要先指定「数据文件夹」与「存储文件夹」，用于保存设置、话术、历史与采集导出结果。<br>请确认两个文件夹都有读写权限，设置完成后即可进入工作台。</div>
+      <label class="pf"><span class="pf-l">数据文件夹（设置 / 话术 / 历史 / 密码库）</span>
+        <span class="sf-row"><input class="ctl" id="sfDataDir" type="text" readonly><button class="btn-l2" id="btnSfPickData" type="button">选择…</button></span>
+      </label>
+      <label class="pf"><span class="pf-l">存储文件夹（采集结果 Excel 导出位置）</span>
+        <span class="sf-row"><input class="ctl" id="sfExportDir" type="text" readonly><button class="btn-l2" id="btnSfPickExport" type="button">选择…</button></span>
+      </label>
+      <div class="sf-hint" id="sfHint">建议选择 D 盘或常用工作目录，避免放在系统只读目录。</div>
+      <div class="co-foot"><button class="btn-l1 btn-sm" id="btnSfConfirm" type="button">确认并进入</button></div>
     </div>
   </div>
 </div>

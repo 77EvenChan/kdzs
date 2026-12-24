@@ -38,9 +38,15 @@ from scraper import CollectCancelled, CollectTask, CookieManager, HttpPool, Q_OR
 
 APP_NAME = "肯度助手"
 DEFAULT_SCRIPTS = []  # 话术由用户自行录入，不预置模板
+QUIT_HOOKS = []  # 由桌面壳注册退出清理（Edge 进程树、托盘、本地服务）
 
 
-VERSION = "v1.0.1"
+def register_quit_hook(fn):
+    if callable(fn) and fn not in QUIT_HOOKS:
+        QUIT_HOOKS.append(fn)
+
+
+VERSION = "v1.0.2"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -272,6 +278,7 @@ class Service76(object):
         return {
             "data_dir": dd,
             "export_dir": os.path.join(dd, "exports"),
+            "storage_configured": False,
             "sound": False,
             "sound_opt_in": "v15",
             "flash": True,
@@ -303,16 +310,22 @@ class Service76(object):
         # data_dir 优先从环境变量/程序目录推导；若程序目录 data/settings.json 有 data_dir 则尊重
         candidate = defaults["data_dir"]
         st = dict(defaults)
+        had_settings = False
         try:
             p = self._settings_path(candidate)
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, dict):
+                had_settings = True
                 for k in st:
                     if k in data and data[k] is not None:
                         st[k] = data[k]
+                # 既有安装已有存储目录，视为已配置；仅全新安装（无 settings.json）强制引导
+                if "storage_configured" not in data:
+                    st["storage_configured"] = bool(data.get("data_dir") and data.get("export_dir"))
         except Exception:
             pass
+        st["storage_configured"] = bool(st.get("storage_configured", had_settings))
         # 品牌更名后：设置中若仍指向旧安装目录 data，迁移到新目录并纠正路径
         old_marker = os.path.join("Programs", "肯度网-工作助手")
         dd = str(st.get("data_dir") or "")
@@ -834,6 +847,31 @@ class Service76(object):
                 st["export_dir"] = _public_dir(str(payload["export_dir"]).strip())
             if "update_url" in payload:
                 st["update_url"] = str(payload.get("update_url") or "").strip()
+            if "storage_configured" in payload:
+                st["storage_configured"] = bool(payload["storage_configured"])
+            self.settings = st
+            self._ensure_dirs()
+            if dd_changed:
+                self._init_db()
+            self._save_settings()
+        return {"ok": True, "settings": self.public_settings()}
+
+    def complete_storage_setup(self, payload):
+        """首次启动引导：确认数据文件夹与导出存储文件夹，完成后不再强制弹出。"""
+        payload = payload or {}
+        with self.lock:
+            st = dict(self.settings)
+            dd = _public_dir(str(payload.get("data_dir") or st.get("data_dir") or "").strip())
+            ed = _public_dir(str(payload.get("export_dir") or st.get("export_dir") or "").strip())
+            if not dd or not _writable_dir(dd):
+                return {"ok": False, "error": "数据文件夹不可写，请重新选择"}
+            if not ed or not _writable_dir(ed):
+                return {"ok": False, "error": "存储文件夹不可写，请重新选择"}
+            dd_changed = os.path.normcase(os.path.abspath(dd)) != os.path.normcase(
+                os.path.abspath(st.get("data_dir") or ""))
+            st["data_dir"] = dd
+            st["export_dir"] = ed
+            st["storage_configured"] = True
             self.settings = st
             self._ensure_dirs()
             if dd_changed:
@@ -1457,7 +1495,7 @@ class Service76(object):
             elapsed = max(0.05, time.time() - t0)
             status_str = "失败" if err else ("已停止" if cancelled else "已完成")
 
-            if not err and bool(self.settings.get("enable_enrich", False)):
+            if not err and not cancelled and bool(self.settings.get("enable_enrich", False)):
                 try:
                     self._enrich_records(records, prov)
                 except Exception as e:
@@ -1597,10 +1635,14 @@ class Service76(object):
 
     def stop(self):
         with self.lock:
-            if self._cancel_event is not None:
+            task = getattr(self, "_task", None)
+            pool = getattr(task, "pool", None) if task is not None else None
+            if pool is not None and hasattr(pool, "cancel_now"):
+                pool.cancel_now()
+            elif self._cancel_event is not None:
                 self._cancel_event.set()
             if self.phase == "running":
-                self._log("收到停止指令，正在结束当前请求并保存断点…", "warn")
+                self._log("收到停止指令，正在中断在途请求并保存断点…", "warn")
             else:
                 self._log("当前没有运行中的采集任务。", "warn")
         return {"ok": True}
@@ -2491,27 +2533,47 @@ class Service76(object):
             return {"ok": False, "error": "下载更新包失败：%s" % str(e)[:160]}
 
     def apply_update(self, payload=None):
-        """启动独立安装程序，等待当前进程退出后静默覆盖并重启。"""
+        """单 exe 自更新：等待主进程退出 → 直接覆盖当前 exe → 重启，无需安装程序。"""
         payload = payload or {}
         path = str(payload.get("path") or "").strip()
         out_dir = os.path.join(tempfile.gettempdir(), "kendu_updates")
         try:
             full = os.path.abspath(path)
             if os.path.dirname(full).lower() != os.path.abspath(out_dir).lower():
-                return {"ok": False, "error": "更新包路径不在允许的临时目录"}
+                return {"ok": False, "error": "更新文件不在允许的临时目录"}
             if not full.lower().endswith(".exe") or not os.path.isfile(full):
-                return {"ok": False, "error": "更新包不存在或格式无效"}
-            flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+                return {"ok": False, "error": "更新文件不存在或格式无效"}
+            current = os.path.abspath(sys.executable if getattr(sys, "frozen", False) else sys.argv[0])
+            if not current.lower().endswith(".exe"):
+                return {"ok": False, "error": "当前不是独立 exe 运行，无法自动替换"}
+            ps = (
+                "$p=$args[0];$src=$args[1];$dst=$args[2];"
+                "for($i=0;$i -lt 120;$i++){try{$h=[System.Diagnostics.Process]::GetProcessById($p);"
+                "$h.WaitForExit(250)|Out-Null;if($h.HasExited){break}}catch{break}};"
+                "for($i=0;$i -lt 10;$i++){try{Copy-Item -LiteralPath $src -Destination $dst -Force;"
+                "Start-Process -FilePath $dst -WorkingDirectory (Split-Path -Parent $dst);break}"
+                "catch{Start-Sleep -Milliseconds 600}}"
+            )
+            flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED | NEW_GROUP | NO_WINDOW
             subprocess.Popen(
-                [full, "--silent", "--no-launch", "--wait-pid=%d" % os.getpid(), "--relaunch"],
-                cwd=os.path.dirname(full), creationflags=flags, close_fds=True,
+                ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                 "-Command", ps, str(os.getpid()), full, current],
+                cwd=out_dir, creationflags=flags, close_fds=True,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         except Exception as e:
-            return {"ok": False, "error": "启动更新程序失败：%s" % str(e)[:160]}
-        # 给 HTTP 响应留出返回时间，然后主动退出，由安装程序等待并覆盖重启
-        threading.Timer(1.2, lambda: os._exit(0)).start()
-        return {"ok": True, "message": "正在安装更新，程序将自动重启…"}
+            return {"ok": False, "error": "启动自更新失败：%s" % str(e)[:160]}
+
+        def _quit():
+            for fn in list(QUIT_HOOKS):
+                try:
+                    fn()
+                except Exception:
+                    pass
+            os._exit(0)
+
+        threading.Timer(1.2, _quit).start()
+        return {"ok": True, "message": "正在更新，程序将自动重启…"}
 
     # ------------------------------------------------------------------ 定时增量监控
     def _monitor_config_path(self):

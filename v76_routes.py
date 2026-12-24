@@ -38,6 +38,11 @@ def register(app):
         data = request.get_json(silent=True) or {}
         return _safe(_svc().save_ui_state, data)
 
+    @bp.route("/storage_setup", methods=["POST"])
+    def api_storage_setup():
+        data = request.get_json(silent=True) or {}
+        return _safe(_svc().complete_storage_setup, data)
+
     @bp.route("/regions", methods=["POST"])
     def api_regions():
         data = request.get_json(silent=True) or {}

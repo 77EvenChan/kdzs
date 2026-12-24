@@ -9,11 +9,11 @@ pip install -r requirements.txt
 python app_web.py
 ```
 
-或运行已打包的 `肯度助手.exe`（见 GitHub Releases）。
+或直接运行单文件 `肯度助手.exe`（无安装程序，首次启动会引导设置存储与数据文件夹）。
 
 ## 自动更新
 
-客户端启动后自动读取本仓库 `version.json` 检查版本，发现新版本时弹窗提示并下载校验 SHA256 后静默升级（默认更新源：`https://raw.githubusercontent.com/77EvenChan/kdzs/main`）。
+客户端启动后自动读取本仓库 `version.json` 检查版本，发现新版本时下载单个 exe 并校验 SHA256，随后等待主进程退出、直接覆盖当前 exe 并重启（默认更新源：`https://raw.githubusercontent.com/77EvenChan/kdzs/main`）。
 
 ## 质量门禁与备份
 
@@ -25,8 +25,8 @@ python backup.py --restore <目录>  # 回滚到指定备份（回滚前自动�
 
 ## 发布新版本
 
-1. 统一提升 `app_web.py`、`v76_service.py`、`installer_main.py`、`version_info.txt`、`build.py` 中的版本号。
-2. 运行 `python build.py`：自动执行质量门禁，生成 `肯度助手.exe`、`肯度助手_安装程序.exe`、`release/kdzs_setup.exe` 与 `version.json`（含 SHA256）。
+1. 统一提升 `app_web.py`、`v76_service.py`、`version_info.txt`、`build.py` 中的版本号。
+2. 运行 `python build.py`：自动执行质量门禁，生成单文件 `肯度助手.exe`、`release/kdzs.exe` 与 `version.json`（含 SHA256）。
 3. 提交推送到 main，客户端自动拉取更新。
 
 ## 目录

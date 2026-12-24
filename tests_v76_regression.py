@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.1 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.2 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -132,6 +132,22 @@ def test_units():
     for name in ("室内空气检测", "公共场所卫生检测", "生活饮用水检测", "机动车检验", "建设工程质量检测"):
         cc_e, _ = cat.classify_abilities([{"parentName": "卫生", "typeName": name, "itemName": name}])
         check("unit.cat.非生态环境排除-" + name, cc_e["env"] == 0, cc_e)
+    # v1.0.2 关键词加强：常见参数补全 + 室内空气行级排除
+    check("unit.cat.关键词无重复且覆盖13类参数",
+          len(cat.DEFAULT_ENV_KEYWORDS) == len(set(cat.DEFAULT_ENV_KEYWORDS)) and
+          len(cat.DEFAULT_ENV_KEYWORDS) >= 120 and
+          all(w in cat.DEFAULT_ENV_KEYWORDS for w in ("石油类", "PM2.5", "声环境", "总有机碳", "加油站油气回收")))
+    for item in ("石油类", "PM2.5", "声环境", "总有机碳", "挥发酚", "叶绿素a", "恶臭污染物"):
+        cc_e, _ = cat.classify_abilities([{"parentName": "环境与环保", "typeName": "水和废水", "itemName": item}])
+        check("unit.cat.新增参数命中-" + item, cc_e["env"] == 1, cc_e)
+    for row in ({"parentName": "室内空气", "typeName": "室内空气", "itemName": "甲醛"},
+                {"parentName": "产品质量", "typeName": "家电", "itemName": "PM2.5"},
+                {"parentName": "建材", "typeName": "管材", "itemName": "总硬度"}):
+        cc_e, _ = cat.classify_abilities([row])
+        check("unit.cat.新增参数非环境排除-" + row["itemName"], cc_e["env"] == 0, cc_e)
+    # 采集逻辑：简称对照的本省机构兜底并入候选（零额外请求，外省仍剔除）
+    check("unit.list.简称对照兜底并入", "简称对照补充" in open(
+        os.path.join(HERE, "scraper.py"), encoding="utf-8").read())
     # v1.0.1 取消环境检测项数/占比门槛：任一环境能力项即命中（宁可慢、不可漏）
     gate_cc = {"env": 440, "other": 34338}
     check("unit.gate.综合院低占比也命中", cat.org_match(gate_cc, 34778, ["env"]), "gate")
@@ -362,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.1")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.2")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -376,7 +392,12 @@ def test_units():
     check("unit.eng.质量门禁与备份脚本", all(os.path.isfile(os.path.join(HERE, n))
           for n in ("check.py", "backup.py", "build.py", "pyproject.toml", "requirements.txt")))
     check("unit.eng.唯一风格无旧文件", not any(os.path.exists(os.path.join(HERE, n))
-          for n in ("webui/style_a.css", "webui/style_b.css", "build_two_styles.py", "publish_release.py")))
+          for n in ("webui/style_a.css", "webui/style_b.css", "build_two_styles.py", "publish_release.py",
+                    "installer_main.py", "installer.spec", "release/kdzs_setup.exe")))
+    vj = json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8"))
+    check("unit.eng.单exe自更新", vj.get("url", "").endswith("/release/kdzs.exe") and
+          "powershell" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
+          "def apply_update")[1].split("def ")[0])
     idx_html = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
     css = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()
     check("unit.eng.停止按钮为圆环内方点", 'id="btnStop"' in idx_html and
@@ -388,6 +409,41 @@ def test_units():
     check("unit.eng.更新源指向GitHub", "77EvenChan/kdzs" in v76_service.DEFAULT_UPDATE_URL)
     check("unit.eng.窗口尺寸可记忆", "win_size" in open(
         os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split("allowed = (")[1].split(")")[0])
+
+    # 停止响应速度：取消感知的浏览器通道 + 立即中断在途会话
+    import threading as _th
+    import scraper as _sc
+    ev = _th.Event()
+    pool = _sc.HttpPool(lambda s: None, ev, cm=object())
+    s = __import__("requests").Session()
+    pool._sessions.append(s)
+    t0 = time.time()
+    pool.cancel_now()
+    check("unit.stop.立即关闭在途会话", pool._closed and ev.is_set() and time.time() - t0 < 0.2)
+    try:
+        pool.request("GET", "/test")
+        raised = None
+    except Exception as e:
+        raised = e
+    check("unit.stop.取消后请求立即抛出", isinstance(raised, _sc.CollectCancelled), raised)
+
+    bs = _sc.BrowserSession.__new__(_sc.BrowserSession)
+    bs._msg_lock = _th.Lock()
+    bs._pending_lock = _th.Lock()
+    bs._pending = {}
+    bs._id = 0
+    bs.ws = type("FakeWS", (), {"send": lambda self, data: None})()
+    bs.cancel_event = _th.Event()
+    _th.Timer(0.12, bs.cancel_event.set).start()
+    t0 = time.time()
+    try:
+        bs.call("Runtime.evaluate", {}, timeout=45)
+        raised = None
+    except Exception as e:
+        raised = e
+    dt = time.time() - t0
+    check("unit.stop.浏览器通道可中断45s等待", isinstance(raised, _sc.CollectCancelled) and dt < 1.0,
+          (raised, round(dt, 2)))
 
     print("---- unit done ----")
 
@@ -406,7 +462,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.1", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.1", j)
+    check("api.health.v1.0.2", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.2", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -606,6 +662,17 @@ def test_api():
     check("api.check_update.更新源响应", isinstance(cu.get("ok"), bool) and "message" in cu, cu)
     post("/api/v76/settings", {"update_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main"})
 
+    # 首次启动存储位置引导
+    cur = get("/api/v76/bootstrap").json()["settings"]
+    r = post("/api/v76/storage_setup", {"data_dir": "Z:\\__不可写目录__\\data", "export_dir": cur["export_dir"]})
+    check("api.storage_setup.拒绝不可写目录", r.json().get("ok") is False, r.json())
+    r = post("/api/v76/storage_setup", {"data_dir": cur["data_dir"], "export_dir": cur["export_dir"]})
+    check("api.storage_setup.确认后标记已配置", r.json().get("ok") is True and
+          r.json().get("settings", {}).get("storage_configured") is True, r.json())
+    post("/api/v76/settings", {"storage_configured": False})
+    check("api.storage_setup.可重置未配置态", get("/api/v76/bootstrap").json()["settings"].get("storage_configured") is False)
+    post("/api/v76/settings", {"storage_configured": True})
+
     print("---- api done ----")
 
 
@@ -775,7 +842,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.1", "v1.0.1" in about_txt)
+            check("front.关于版本v1.0.2", "v1.0.2" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -841,6 +908,15 @@ def test_frontend():
             check("front.记忆设置页签跨刷新", pg.locator('.st-tab[data-stab="update"]').get_attribute("aria-selected") == "true")
             pg.click('.st-tab[data-stab="storage"]'); pg.wait_for_timeout(150)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+            # 首次启动强制设置存储位置
+            pg.evaluate("()=>fetch('/api/v76/settings',{method:'POST',headers:{'Content-Type':'application/json'},"
+                        "body:JSON.stringify({storage_configured:false})})")
+            pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(600)
+            check("front.首次启动弹出存储引导", pg.is_visible("#mStorageFirst"))
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+            check("front.存储引导不可跳过", pg.is_visible("#mStorageFirst"))
+            pg.click("#btnSfConfirm"); pg.wait_for_timeout(600)
+            check("front.确认存储后可进入", not pg.is_visible("#mStorageFirst"))
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）
@@ -864,14 +940,117 @@ def test_frontend():
     print("---- frontend done ----")
 
 
+def test_clean_items():
+    """文本清洗 9 个清洗项目的逐项功能测试（含格式保真）。"""
+    if os.environ.get("SKIP_FRONTEND"):
+        print("---- clean items skipped by env ----")
+        return
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception as e:
+        check("clean.import playwright", False, e)
+        return
+    try:
+        with sync_playwright() as p:
+            try:
+                b = p.chromium.launch(headless=True, args=["--no-proxy-server"])
+            except Exception:
+                b = p.chromium.launch(channel="msedge", headless=True, args=["--no-proxy-server"])
+            pg = b.new_page(viewport={"width": 1440, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(BASE + "/", wait_until="networkidle")
+            pg.wait_for_timeout(600)
+            pg.click('.rail-item[data-module="clean"]')
+            pg.wait_for_timeout(200)
+
+            def run_clean(opts, html, words=None):
+                if words is not None:
+                    pg.evaluate("""(ws)=>fetch('/api/v76/ui_state',{method:'POST',
+                        headers:{'Content-Type':'application/json'},body:JSON.stringify({words:ws})})""", words)
+                    pg.wait_for_timeout(150)
+                pg.evaluate("""(a)=>{
+                    document.querySelectorAll('#cleanOpts input[data-opt]').forEach(cb=>{
+                        cb.checked = a.opts.indexOf(cb.dataset.opt) >= 0;
+                        cb.dispatchEvent(new Event('change',{bubbles:true}));
+                    });
+                    document.getElementById('cleanInput').innerHTML = a.html;
+                }""", {"opts": opts, "html": html})
+                pg.click("#btnRunClean")
+                pg.wait_for_timeout(120)
+                return {
+                    "html": pg.evaluate("()=>document.getElementById('cleanOutput').innerHTML"),
+                    "stats": pg.inner_text("#cleanStatDetail"),
+                }
+
+            r = run_clean(["link"], '<p><a href="https://example.com">公告正文</a> 详见 https://a.cn/path</p>')
+            check("clean.link.去超链接与网址", "<a" not in r["html"] and "https://" not in r["html"] and
+                  "公告正文" in r["html"], r["html"][:200])
+
+            r = run_clean(["color"], '<p style="color:#f00">红字</p><font color="blue">蓝字</font>')
+            check("clean.color.去字体颜色", "color" not in r["html"].lower() and "红字" in r["html"], r["html"][:200])
+
+            r = run_clean(["bg"], '<p style="background-color:yellow">高亮</p><mark>标记</mark>')
+            check("clean.bg.去背景色与高亮", "background" not in r["html"].lower() and "<mark" not in r["html"] and
+                  "高亮" in r["html"], r["html"][:200])
+
+            r = run_clean(["words"], '<p>企业信息 招标公告正文</p>', ["企业信息"])
+            check("clean.words.过滤词库生效", "企业信息" not in r["html"] and "招标公告正文" in r["html"], r["html"][:200])
+            pg.evaluate("()=>fetch('/api/v76/ui_state',{method:'POST',headers:{'Content-Type':'application/json'},"
+                        "body:JSON.stringify({words:['企业信息','标书代写多份优惠','电子标服务','加急标书代写',"
+                        "'投标服务、标书代写','申请资质']})})")
+
+            r = run_clean(["pdf"], '<p>- 1 -</p><p>招标公告第一部分</p><p>继续说明</p>')
+            check("clean.pdf.去页码并合并软换行", "- 1 -" not in r["html"] and "继续说明" in r["html"] and
+                  "格式整理" in r["stats"], r["html"][:200] + " | " + r["stats"][:120])
+
+            r = run_clean(["deco"], '<p><b>加粗</b><em>斜体</em><u>下划线</u><span style="font-weight:700">粗体</span></p>')
+            check("clean.deco.去装饰与字重", not any(x in r["html"] for x in ("<b", "<em", "<u", "font-weight")) and
+                  "加粗" in r["html"], r["html"][:200])
+
+            r = run_clean(["font"], '<p style="font-size:18px;font-family:Arial"><font size="3" face="宋体">文本</font></p>')
+            check("clean.font.去字号字体", not any(x in r["html"] for x in ("font-size", "font-family", "size=", "face=")) and
+                  "文本" in r["html"], r["html"][:200])
+
+            r = run_clean(["list"], '<ol><li>第一条</li><li>第二条</li></ol><ul><li>第三条</li></ul>')
+            check("clean.list.去列表编号", "<ol" not in r["html"] and "<ul" not in r["html"] and
+                  "第一条" in r["html"], r["html"][:200])
+
+            r = run_clean(["blank"], '<p>第一行</p><p></p><p></p><br><br><br><p>第二行</p>')
+            check("clean.blank.合并多余空行", r["html"].count("<br>") <= 1 and r["html"].count("<p></p>") <= 1 and
+                  "第一行" in r["html"] and "第二行" in r["html"], r["html"][:200])
+
+            tbl = '<table><tr><td style="color:red"><a href="https://x.cn">甲</a></td><td>乙</td></tr></table>'
+            r = run_clean(["link", "color", "bg", "words"], tbl)
+            check("clean.表格保真.默认项不丢表格", "<table" in r["html"] and "<td" in r["html"] and
+                  "<a" not in r["html"] and "color" not in r["html"].lower(), r["html"][:250])
+            r = run_clean([], tbl)
+            norm = lambda h: h.replace("<tbody>", "").replace("</tbody>", "").strip()
+            check("clean.全关.原样保留", norm(r["html"]) == norm(tbl), r["html"][:250])
+            # 恢复默认清洗选项，避免测试污染真实用户配置
+            pg.evaluate("""()=>{
+                document.querySelectorAll('#cleanOpts input[data-opt]').forEach(cb=>{
+                    cb.checked = ['link','color','bg','words'].indexOf(cb.dataset.opt) >= 0;
+                    cb.dispatchEvent(new Event('change',{bubbles:true}));
+                });
+            }""")
+            pg.wait_for_timeout(400)
+            check("clean.无JS报错", len(errs) == 0, errs[:3])
+            b.close()
+    except Exception as e:
+        check("clean.run", False, repr(e))
+    print("---- clean items done ----")
+
+
 def main():
     t0 = time.time()
     test_units()
     test_api()
     test_frontend()
+    test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.1 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.2 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

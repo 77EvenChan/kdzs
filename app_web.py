@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.1 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.0.2 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
@@ -29,7 +29,7 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.0.1"
+VERSION = "v1.0.2"
 DATA_DIR_NAME = "肯度网工作助手"
 LEGACY_DATA_DIR_NAME = "检测机构采集助手"
 BASE_URL = "https://cx.cnca.cn/CertECloud/dm/qtsOrgInfo/list"
@@ -529,11 +529,18 @@ class Service:
 
     def stop(self):
         with self.lock:
+            for job in getattr(self, "jobs", None) or []:
+                pool = getattr(job.get("task"), "pool", None)
+                if pool is not None and hasattr(pool, "cancel_now"):
+                    try:
+                        pool.cancel_now()
+                    except Exception:
+                        pass
             if self.cancel_event is not None:
                 self.cancel_event.set()
             if self.custom_cancel is not None:
                 self.custom_cancel.set()
-        self.log("收到停止指令，正在结束当前请求并保存进度…", "warn")
+        self.log("收到停止指令，正在中断在途请求并保存进度…", "warn")
         return {"ok": True}
 
     def status(self, log_from=0, hits_from=0):
@@ -1125,6 +1132,8 @@ def create_app():
     except Exception as _e:  # pragma: no cover
         print("[v76] register blueprint failed:", _e)
 
+    import v76_service
+    v76_service.register_quit_hook(lambda: _shutdown_desktop(globals().get("BROWSER_PROC"), globals().get("HTTP_SERVER")))
     return app
 
 

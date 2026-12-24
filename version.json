@@ -1,9 +1,9 @@
 {
-  "version": "v1.0.1",
-  "notes": "统一单风格与命名、启动图标与标题固化、系统托盘、状态记忆闭环、工程化质量门禁",
-  "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs_setup.exe",
-  "sha256": "0f876d3082d36fff90048fe6cf3a656b18fa0b6f3f88820e76cdec32ae26035c",
-  "size": 55105396,
-  "filename": "kdzs_setup.exe",
-  "published_at": "2026-12-25 07:02:04"
+  "version": "v1.0.2",
+  "notes": "停止响应优化至2-3秒、取消安装程序改为单exe自更新、首次启动存储位置引导、采集关键词与清洗功能加强",
+  "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
+  "sha256": "a5424186d90e6cbd27f53ad4a97920e12440f6f8f04e6dd873cb18ac863c13a1",
+  "size": 44041113,
+  "filename": "kdzs.exe",
+  "published_at": "2026-12-25 07:29:05"
 }

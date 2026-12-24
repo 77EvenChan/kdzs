@@ -17,4 +17,4 @@ _*.py
 测试报告*
 # 打包产物（发布时走 GitHub Releases）
 *.exe
-!release/kdzs_setup.exe
+!release/kdzs.exe

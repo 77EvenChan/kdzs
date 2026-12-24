@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.1 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.2 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -121,7 +121,7 @@
   /* ================= 1. 顶栏：锚定浮层 + 居中模态 ================= */
   var floats = { file: $('#floatFile'), tools: $('#floatTools'), help: $('#floatHelp') };
   var openFloatName = null, openFloatBtn = null;
-  var openMask = null, maskTrigger = null;
+  var openMask = null, maskTrigger = null, storageLocked = false;
 
   function placeFloat(el, btn) {
     var r = btn.getBoundingClientRect();
@@ -162,6 +162,7 @@
 
   function closeMask(refocus) {
     if (!openMask) return;
+    if (openMask.id === 'mStorageFirst' && storageLocked) return;
     var el = openMask, t = maskTrigger;
     el.classList.add('hidden');
     openMask = null; maskTrigger = null;
@@ -1722,7 +1723,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.1');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.2');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -2055,24 +2056,24 @@
         return;
       }
       if (o.color) {
-        stripStyleProp(el, /(?:^|;)\s*color\s*:[^;]*;?/gi, stats, 'colors', true);
+        stripStyleProp(el, /(?:^|;)\s*color\s*:[^;]*/gi, stats, 'colors', true);
         if (el.hasAttribute && el.hasAttribute('color')) {
           el.removeAttribute('color');
           stats.colors++;
         }
       }
       if (o.bg) {
-        stripStyleProp(el, /(?:^|;)\s*background(?:-color|-image)?\s*:[^;]*;?/gi, stats, 'bgs', true);
+        stripStyleProp(el, /(?:^|;)\s*background(?:-color|-image)?\s*:[^;]*/gi, stats, 'bgs', true);
         if (el.hasAttribute && el.hasAttribute('bgcolor')) {
           el.removeAttribute('bgcolor');
           stats.bgs++;
         }
       }
       if (o.deco) {
-        stripStyleProp(el, /(?:^|;)\s*(?:font-weight|font-style|text-decoration(?:-line)?)\s*:[^;]*;?/gi, stats, 'deco', true);
+        stripStyleProp(el, /(?:^|;)\s*(?:font-weight|font-style|text-decoration(?:-line)?)\s*:[^;]*/gi, stats, 'deco', true);
       }
       if (o.font) {
-        stripStyleProp(el, /(?:^|;)\s*(?:font-family|font-size)\s*:[^;]*;?/gi, stats, 'font', true);
+        stripStyleProp(el, /(?:^|;)\s*(?:font-family|font-size)\s*:[^;]*/gi, stats, 'font', true);
         if (tag === 'font') {
           ['face', 'size'].forEach(function (a) { if (el.hasAttribute(a)) { el.removeAttribute(a); stats.font++; } });
         }
@@ -2102,11 +2103,18 @@
       var run = 0, lastParent = null, lastBr = null;
       brs.forEach(function (br) {
         if (!br.parentNode || br.closest('table')) return;
-        if (br.parentNode !== lastParent || br.previousElementSibling !== lastBr) run = 0;
+        if (br.parentNode !== lastParent || br.previousElementSibling !== lastBr) {
+          run = 0;
+          lastBr = null;
+        }
         run++;
-        if (run > 2) { br.parentNode.removeChild(br); stats.blank++; }
-        lastParent = br.parentNode;
-        lastBr = br;
+        if (run > 1) {
+          br.parentNode.removeChild(br);
+          stats.blank++;
+        } else {
+          lastParent = br.parentNode;
+          lastBr = br;
+        }
       });
       Array.prototype.slice.call(root.querySelectorAll('[data-clean-empty]')).forEach(function (el) {
         el.removeAttribute('data-clean-empty');
@@ -2926,11 +2934,59 @@
     $('#cleanStatDetail').innerHTML = '<p class="shint">执行清洗后在此显示各项处理统计</p>';
   }
 
+  function openStorageFirst(st) {
+    storageLocked = true;
+    $('#sfDataDir').value = st.data_dir || '';
+    $('#sfExportDir').value = st.export_dir || '';
+    $('#sfHint').textContent = '建议选择 D 盘或常用工作目录，避免放在系统只读目录。';
+    $('#sfHint').classList.remove('err');
+    openMaskModal($('#mStorageFirst'));
+  }
+
+  function bindStorageFirst() {
+    function pick(sel) {
+      return apiPost('/pick_dir', {}).then(function (r) {
+        if (r && r.ok && r.path) $(sel).value = r.path;
+        else toast('未选择目录');
+      }).catch(function (e) { toast('选择目录失败：' + e.message); });
+    }
+    $('#btnSfPickData').addEventListener('click', function () { pick('#sfDataDir'); });
+    $('#btnSfPickExport').addEventListener('click', function () { pick('#sfExportDir'); });
+    $('#btnSfConfirm').addEventListener('click', function () {
+      var dd = $('#sfDataDir').value.trim(), ed = $('#sfExportDir').value.trim();
+      if (!dd || !ed) {
+        $('#sfHint').textContent = '请先分别选择数据文件夹与存储文件夹';
+        $('#sfHint').classList.add('err');
+        return;
+      }
+      var btn = $('#btnSfConfirm');
+      btn.disabled = true;
+      apiPost('/storage_setup', { data_dir: dd, export_dir: ed }).then(function (r) {
+        btn.disabled = false;
+        if (r && r.ok) {
+          storageLocked = false;
+          closeMask(false);
+          applySettings(r.settings);
+          toast('存储位置已设置，可以开始使用');
+          bootInit();
+        } else {
+          $('#sfHint').textContent = (r && r.error) || '设置失败，请重新选择目录';
+          $('#sfHint').classList.add('err');
+        }
+      }).catch(function (e) {
+        btn.disabled = false;
+        $('#sfHint').textContent = '保存失败：' + e.message;
+        $('#sfHint').classList.add('err');
+      });
+    });
+  }
+
   function bootInit() {
     apiGet('/bootstrap').then(function (b) {
       if (!b) { toast('初始化失败：返回为空'); return; }
       boot = b;
       var st = b.settings || {};
+      if (st.storage_configured === false) { openStorageFirst(st); return; }
       renderChips(b.categories || []);
       fillSelect($('#selProvince'), b.provinces || [], st.province || '山东省');
       fillSelect($('#selCity'), b.cities || [], st.city || '全部', '全部地市');
@@ -2981,5 +3037,6 @@
   /* 初始占位（不显示假数据/假进度） */
   applyIdleVisual();
   renderTool();
+  bindStorageFirst();
   bootInit();
 })();

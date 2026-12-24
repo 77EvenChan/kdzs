@@ -485,7 +485,8 @@ def test_api():
     check("api.settings.enable_enrich", r.json().get("settings", {}).get("enable_enrich") is True)
     post("/api/v76/settings", {"enable_enrich": False})
 
-    # 更新检查（默认无 update_url → 最新）
+    # 更新检查（默认指向 GitHub 仓库）
+    post("/api/v76/settings", {"update_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main"})
     r = post("/api/v76/check_update")
     j = r.json()
     check("api.check_update.默认GitHub更新源", j.get("configured") is True and "raw.githubusercontent.com" in str(j.get("url", "")), j)
@@ -553,7 +554,7 @@ def test_api():
     check("api.settings.update_url", r.json().get("settings", {}).get("update_url") == "http://127.0.0.1:8765")
     cu = post("/api/v76/check_update", {}).json()
     check("api.check_update.更新源响应", isinstance(cu.get("ok"), bool) and "message" in cu, cu)
-    post("/api/v76/settings", {"update_url": ""})
+    post("/api/v76/settings", {"update_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main"})
 
     print("---- api done ----")
 

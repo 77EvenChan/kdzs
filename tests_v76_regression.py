@@ -488,7 +488,7 @@ def test_api():
     # 更新检查（默认无 update_url → 最新）
     r = post("/api/v76/check_update")
     j = r.json()
-    check("api.check_update.默认未配置更新源", j.get("ok") is True and "更新源" in str(j.get("message", "")), j)
+    check("api.check_update.默认GitHub更新源", j.get("configured") is True and "raw.githubusercontent.com" in str(j.get("url", "")), j)
 
     # 非法路径拒绝
     r = post("/api/v76/open_path", {"kind": "file", "path": "Z:\\__no_such_dir__\\nothing.xlsx"})

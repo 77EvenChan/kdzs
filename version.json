@@ -1,9 +1,9 @@
 {
   "version": "v1.0.0",
-  "notes": "风格A/B双版本、插件仓库、工具箱助手Logo",
+  "notes": "现代白蓝/真macOS双风格、主题全局化、锁图标、启动优化、漏洞修复",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs_setup.exe",
-  "sha256": "2e03bece59695051b304f9ceddaf51138b2af081ee505a5ae89c32a04efc9439",
-  "size": 54926564,
+  "sha256": "4d69e28bbd70c1f544cd7e1e4c1c8e2577a6dd2bfd56b4ada32a10bc4bf04d5c",
+  "size": 54927297,
   "filename": "kdzs_setup.exe",
   "published_at": "2026-12-24 23:32:00"
 }

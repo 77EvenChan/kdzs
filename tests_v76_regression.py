@@ -773,6 +773,12 @@ def test_frontend():
             pg.click('.rail-item[data-module="plugins"]'); pg.wait_for_timeout(150)
             check("front.插件仓库与待开发遮罩", pg.locator(".plugin-card").count() == 8 and
                   pg.locator(".plugins-mask").is_visible())
+            check("front.就绪点绿色", pg.evaluate("()=>getComputedStyle(document.documentElement).getPropertyValue('--dot-idle').trim()") in ("#16A34A", "#30D158"))
+            pg.click("#btnTheme"); pg.wait_for_timeout(120)
+            check("front.深色主题全局生效", pg.evaluate("()=>document.documentElement.getAttribute('data-theme')==='dark' && getComputedStyle(document.querySelector('.cond')).backgroundColor!=='rgb(255, 255, 255)'"))
+            pg.click("#btnTheme"); pg.wait_for_timeout(100)
+            pg.click('.rail-item[data-module="plugins"]'); pg.wait_for_timeout(100)
+            check("front.插件待开发为锁图标", pg.locator(".plugins-mask-ic svg rect").count() == 1)
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）

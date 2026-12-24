@@ -1154,6 +1154,36 @@ def _work_area():
     return 0, 0, sw, sh
 
 
+def _set_window_icon(proc, ico_path):
+    """Edge 应用模式窗口刚创建时即设为程序图标，消除 Edge 图标→程序图标的跳变。"""
+    try:
+        import ctypes
+        import time
+        u32 = ctypes.windll.user32
+        hicon = u32.LoadImageW(0, ico_path, 1, 32, 32, 0x00000010)
+        if not hicon:
+            return
+        EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        deadline = time.time() + 8
+        while time.time() < deadline:
+            found = []
+            def cb(hwnd, _lparam):
+                pid = ctypes.c_ulong()
+                u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                if pid.value == proc.pid and u32.IsWindowVisible(hwnd):
+                    found.append(hwnd)
+                return True
+            u32.EnumWindows(EnumProc(cb), 0)
+            for hwnd in found:
+                u32.SendMessageW(hwnd, 0x0080, 1, hicon)
+                u32.SendMessageW(hwnd, 0x0080, 0, hicon)
+            if found:
+                return
+            time.sleep(0.08)
+    except Exception:
+        pass
+
+
 def launch_desktop():
     global BROWSER_PROC, HTTP_SERVER
     from werkzeug.serving import make_server
@@ -1200,8 +1230,19 @@ def launch_desktop():
     ]
     if abs(scale - 1.0) > 0.01:
         args.insert(1, "--force-device-scale-factor=%s" % ("%.2f" % scale).rstrip("0").rstrip("."))
+    # 预热服务与首屏资源，避免窗口出现后先显示 127.0.0.1 白页再跳变到程序界面
+    try:
+        import v76_service
+        v76_service.get_service()
+        with app.test_client() as _c:
+            _c.get("/")
+            _c.get("/assets/app7.css")
+            _c.get("/assets/logo-app.svg")
+    except Exception:
+        pass
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     BROWSER_PROC = proc
+    threading.Thread(target=_set_window_icon, args=(proc, resource_path("app_icon.ico")), daemon=True).start()
     try:
         proc.wait()
     except KeyboardInterrupt:

@@ -1512,7 +1512,7 @@
   });
 
   /* ================= 9. 任务历史弹窗 ================= */
-  var historyItems = [];
+  var historyItems = [], histDelArm = null, histDelTimer = null;
   function loadHistory() {
     var body = $('#histBody');
     body.innerHTML = '<tr><td colspan="10"><div class="shint" style="padding:8px 2px">加载中…</div></td></tr>';
@@ -1582,6 +1582,15 @@
               else toast((r && r.error) || '打开失败');
             }).catch(function (e) { toast('打开失败：' + e.message); });
           } else if (b.dataset.hact === 'del') {
+            if (histDelArm !== String(item.id)) {
+              histDelArm = String(item.id);
+              b.setAttribute('data-arm', '1');
+              b.textContent = '确认删除?';
+              clearTimeout(histDelTimer);
+              histDelTimer = setTimeout(function () { histDelArm = null; renderHistory(historyItems); }, 2500);
+              return;
+            }
+            histDelArm = null;
             apiPost('/history/delete', { id: item.id }).then(function (r) {
               if (r && r.ok) {
                 historyItems = historyItems.filter(function (x) { return String(x.id) !== String(item.id); });
@@ -2581,6 +2590,7 @@
     var c = b.getAttribute('data-rcat');
     if (b.getAttribute('data-arm') === '1') {
       scCategories = scCategories.filter(function (x) { return x !== c; });
+      if (scFilterCat === c) { scFilterCat = ''; renderScriptList(); }
       saveScCategories(); renderScCatManage(); renderScCatSelect(); toast('已删除分类：' + c);
       return;
     }
@@ -2669,6 +2679,7 @@
       openVaultEdit(item);
     } else if (act === 'del') {
       if (vaultDelArm !== String(id)) {
+        $$('#vaultBody [data-vact="del"]').forEach(function (x) { x.removeAttribute('data-arm'); });
         vaultDelArm = String(id);
         el.setAttribute('data-arm', '1');
         el.title = '再点一次确认删除';

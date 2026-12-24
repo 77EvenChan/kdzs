@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.0 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.1 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -358,6 +358,37 @@ def test_units():
         fn = ex.build_filename("山东省", ["env"], datetime(2026, 12, 22, 21, 5))
         check("unit.export.文件名", fn == "山东省_环境检测_20261222_2105.xlsx", fn)
 
+    # 工程化与单风格命名
+    import app_web
+    import tray
+    import v76_service
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.1")
+    tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
+    import win32gui as _wg, win32con as _wc
+    tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
+                                             "DestroyMenu", "Shell_NotifyIcon", "LoadImage")) and \
+                all(hasattr(_wc, n) for n in ("WM_LBUTTONDBLCLK", "WM_RBUTTONUP", "MF_STRING", "TPM_RETURNCMD"))
+    check("unit.eng.托盘模块可用", callable(getattr(tray, "start_tray", None)) and "退出肯度助手" in tray_src
+          and "win32gui.NIM_ADD" in tray_src and "win32gui.NIF_ICON" in tray_src and tray_apis)
+    aw = open(os.path.join(HERE, "app_web.py"), encoding="utf-8").read()
+    check("unit.eng.托盘已集成", "tray.start_tray" in aw and "_shutdown_desktop" in aw)
+    check("unit.eng.启动图标与标题固化", "SetWindowTextW(hwnd, APP_NAME)" in aw and "WM_SETICON" in aw)
+    check("unit.eng.质量门禁与备份脚本", all(os.path.isfile(os.path.join(HERE, n))
+          for n in ("check.py", "backup.py", "build.py", "pyproject.toml", "requirements.txt")))
+    check("unit.eng.唯一风格无旧文件", not any(os.path.exists(os.path.join(HERE, n))
+          for n in ("webui/style_a.css", "webui/style_b.css", "build_two_styles.py", "publish_release.py")))
+    idx_html = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
+    css = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()
+    check("unit.eng.停止按钮为圆环内方点", 'id="btnStop"' in idx_html and
+          '<circle cx="8" cy="8" r="5.8"/>' in idx_html and '<rect x="6" y="6" width="4" height="4"' in idx_html)
+    check("unit.eng.无过时用户文案", not any(k in idx_html + css + open(
+        os.path.join(HERE, "使用说明.txt"), encoding="utf-8").read() + open(
+        os.path.join(HERE, "README.md"), encoding="utf-8").read()
+        for k in ("局域网", "macOS", "风格A", "风格B")))
+    check("unit.eng.更新源指向GitHub", "77EvenChan/kdzs" in v76_service.DEFAULT_UPDATE_URL)
+    check("unit.eng.窗口尺寸可记忆", "win_size" in open(
+        os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split("allowed = (")[1].split(")")[0])
+
     print("---- unit done ----")
 
 
@@ -375,7 +406,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.0", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.0", j)
+    check("api.health.v1.0.1", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.1", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -532,6 +563,25 @@ def test_api():
         "clean_opts": {"link": True, "color": True, "bg": True, "words": True, "pdf": False,
                        "deco": False, "font": False, "list": False, "blank": False},
         "clean_opts_ver": "v13",
+        "settings_tab": old_us.get("settings_tab", "storage"),
+        "result_tab": old_us.get("result_tab", "hits"),
+        "theme": old_us.get("theme", "light"),
+        "win_size": old_us.get("win_size", [1440, 900]),
+    })
+    r = post("/api/v76/ui_state", {"win_size": [1366, 820], "settings_tab": "update", "result_tab": "logs"})
+    check("api.ui_state.窗口与页签持久化", r.json().get("ok") is True)
+    got = get("/api/v76/ui_state").json().get("state") or {}
+    check("api.ui_state.窗口尺寸保存", got.get("win_size") == [1366, 820], got.get("win_size"))
+    check("api.ui_state.页签保存", got.get("settings_tab") == "update" and got.get("result_tab") == "logs")
+    post("/api/v76/ui_state", {"win_size": [100, 100]})
+    got = get("/api/v76/ui_state").json().get("state") or {}
+    check("api.ui_state.非法窗口尺寸忽略", got.get("win_size") == [1366, 820], got.get("win_size"))
+    post("/api/v76/ui_state", {
+        "words": old_us.get("words", words_new), "module": old_us.get("module", "collect"),
+        "settings_tab": old_us.get("settings_tab", "storage"),
+        "result_tab": old_us.get("result_tab", "hits"),
+        "theme": old_us.get("theme", "light"),
+        "win_size": old_us.get("win_size", [1440, 900]),
     })
 
     # 导出补救与历史删除/清空
@@ -725,7 +775,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.0", "v1.0.0" in about_txt)
+            check("front.关于版本v1.0.1", "v1.0.1" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -779,6 +829,18 @@ def test_frontend():
             pg.click("#btnTheme"); pg.wait_for_timeout(100)
             pg.click('.rail-item[data-module="plugins"]'); pg.wait_for_timeout(100)
             check("front.插件待开发为锁图标", pg.locator(".plugins-mask-ic svg rect").count() == 1)
+            check("front.停止按钮圆环内方点", pg.locator('#btnStop svg circle').count() == 1 and
+                  pg.locator('#btnStop svg rect').count() == 1)
+            pg.click('#railSettings'); pg.wait_for_timeout(200)
+            upd_txt = pg.inner_text('#mSettings .st-pane[data-spane="update"]')
+            check("front.设置更新文案为GitHub", "GitHub" in upd_txt and "局域网" not in upd_txt)
+            pg.click('.st-tab[data-stab="update"]'); pg.wait_for_timeout(200)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+            pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(700)
+            pg.click('#railSettings'); pg.wait_for_timeout(300)
+            check("front.记忆设置页签跨刷新", pg.locator('.st-tab[data-stab="update"]').get_attribute("aria-selected") == "true")
+            pg.click('.st-tab[data-stab="storage"]'); pg.wait_for_timeout(150)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）
@@ -809,7 +871,7 @@ def main():
     test_frontend()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.0 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.1 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

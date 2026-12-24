@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+exclude = [".git", "dist", "build", "__pycache__", "_backups"]
+
+[tool.ruff.lint]
+# 质量门禁只拦截会导致运行时崩溃的硬错误，避免大量风格噪音影响长期维护
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"

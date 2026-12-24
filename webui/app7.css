@@ -1,19 +1,4 @@
-/* 肯度助手 · 风格 A：现代白蓝 SaaS · 适度圆角 · 精致线条 · 全局深浅主题 */
-:root{
-  --brand:#2563EB; --brand-h:#1D4ED8; --brand-s:#EFF6FF; --brand-line:#BFDBFE;
-  --ink-900:#0F172A; --ink-700:#334155; --ink-500:#64748B; --ink-400:#94A3B8;
-  --line:#E2E8F0; --line-soft:#EEF2F7;
-  --canvas:#F4F7FB; --surface:#FFFFFF; --surface-2:#F8FAFC; --container:#EFF6FF; --container-2:#F8FAFC;
-  --hover:#F1F5F9; --rail-hover:#EFF6FF; --row-hover:#F8FBFF;
-  --ok:#15803D; --ok-bg:#DCFCE7; --warn:#B45309; --warn-bg:#FEF3C7;
-  --fail:#DC2626; --fail-bg:#FEE2E2; --accent:#F59E0B;
-  --dis-bg:#F1F5F9; --dis-ink:#94A3B8;
-  --dot-idle:#16A34A; --dot-busy:#2563EB; --dot-done:#16A34A; --win-close:#DC2626;
-  --r-s:6px; --r-m:8px; --r-l:12px; --r-xl:14px; --r-pill:999px;
-  --sh-card:0 1px 2px rgba(15,23,42,.04),0 4px 14px -10px rgba(15,23,42,.14);
-  --sh-float:0 14px 36px -12px rgba(15,23,42,.22);
-  --t1:.14s; --t2:.2s; --ease:cubic-bezier(.2,0,0,1);
-}
+/* 肯度助手 · 唯一界面风格 · 原生桌面质感 · 浅色/深色主题 */
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;overflow:hidden}
 body{font:14px/1.55 -apple-system,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink-900);background:var(--canvas);-webkit-font-smoothing:antialiased}
@@ -588,5 +573,99 @@ input[type="text"],input[type="search"],input[type="time"],input[type="password"
 [data-theme="dark"] .toast-item{background:#E2E8F0;color:#0D1624}
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3B4E68}
 
-/* 风格 A 顶栏不重复显示应用名（窗口标题栏已有） */
-.tb-name{display:none}
+/* ================= 主题变量（浅色） ================= */
+:root{
+  --brand:#007AFF; --brand-h:#0066D6; --brand-s:#E8F2FF; --brand-line:#B9D9FF;
+  --ink-900:#1D1D1F; --ink-700:#3A3A3C; --ink-500:#6E6E73; --ink-400:#8E8E93;
+  --line:rgba(0,0,0,.12); --line-soft:rgba(0,0,0,.07);
+  --canvas:#F5F5F7; --surface:#FFFFFF; --surface-2:#F8F8FA; --container:#E8F2FF; --container-2:#F5F5F7;
+  --hover:rgba(0,0,0,.045); --rail-hover:rgba(0,0,0,.045); --row-hover:#F0F7FF;
+  --ok:#248A3D; --ok-bg:#E6F5EA; --warn:#C77C00; --warn-bg:#FFF4E0;
+  --fail:#D70015; --fail-bg:#FFE9E9; --accent:#FF9F0A;
+  --dot-idle:#30D158; --dot-busy:#007AFF; --dot-done:#30D158;
+  --r-s:5px; --r-m:7px; --r-l:10px; --r-xl:12px;
+  --sh-card:0 1px 1px rgba(0,0,0,.04); --sh-float:0 14px 40px rgba(0,0,0,.18);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC",sans-serif;letter-spacing:-.012em}
+/* 窗口标题栏：三点 + 磨砂 */
+.tb{height:44px;flex-basis:44px;padding:0 14px;background:rgba(246,246,248,.88);backdrop-filter:blur(22px);border-bottom:1px solid var(--line);justify-content:flex-start}
+.tb::before{content:"";position:absolute;left:16px;top:17px;width:52px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 6px 6px,#FF5F57 0 5.5px,transparent 6px),
+             radial-gradient(circle at 26px 6px,#FEBC2E 0 5.5px,transparent 6px),
+             radial-gradient(circle at 46px 6px,#28C840 0 5.5px,transparent 6px)}
+.tb-logo,.tb-name,.tb-div{display:none}
+.tb-mod{margin-left:68px;background:transparent;border:0;color:var(--ink-900);padding:0;font-size:14px;font-weight:600}
+.tb-menu{height:26px;padding:0 10px;font-size:13px}
+.tb-win{display:none}
+.tb-theme{height:26px;width:26px;background:transparent;border:0}
+.tb-chip{height:24px;font-size:12px;background:rgba(0,0,0,.05);color:var(--ink-700);border:0}
+/* Finder 侧边栏 */
+.rail{width:168px;flex-basis:168px;background:rgba(235,237,242,.82);border-right:1px solid var(--line);padding:14px 10px}
+.rail-title{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-400)}
+.rail-item{height:32px;border-radius:var(--r-m);font-size:13px;gap:9px;color:var(--ink-700)}
+.rail-item svg{width:16px;height:16px;flex-basis:16px;color:var(--brand)}
+.rail-item.active{background:var(--brand);color:#fff;box-shadow:none}
+.rail-item.active svg{color:#fff}
+.rail-foot{border-top:1px solid var(--line)}
+/* 内容区：Finder 卡片与列表 */
+.center{padding:12px 16px 14px}
+.side{padding:12px;gap:10px}
+.panel,.ssec,.sc-side,.sc-main,.vault-bar,.vault-table,.keys-doc,.cond,.plugins-stage{border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--sh-card)}
+.ssec{padding:14px 16px;background:var(--surface)}
+.cond{background:var(--surface)}
+.crow{min-height:50px;padding:10px 16px}
+.ctl,.ta{height:30px;border:1px solid var(--line);border-radius:var(--r-s);font-size:13px;background:#fff}
+.ta{height:auto}
+.ctl:focus-visible,.ta:focus-visible{box-shadow:0 0 0 3px rgba(0,122,255,.18)}
+.btn-l1{height:30px;min-width:108px;padding:0 14px;border:0;border-radius:var(--r-s);font-size:13px;background:var(--brand)}
+.btn-l2{height:30px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--ink-900);border-radius:var(--r-s);font-size:12.5px}
+.btn-l2:hover:not(:disabled){background:var(--surface-2);border-color:var(--ink-400)}
+.btn-l1.btn-sm{height:28px}
+.btn-stop{height:30px;border-radius:var(--r-s)}
+.pbtn{height:26px;border-radius:var(--r-s);background:#fff}
+.tbl th{height:30px;background:transparent;border-bottom:1px solid var(--line);font-size:12px}
+.tbl td{height:36px;border-bottom:1px solid var(--line-soft)}
+.tabs{gap:14px;height:32px}
+.tab.active::after{height:2px}
+.keys-nav{background:rgba(235,237,242,.7)}
+.keys-nav-item{height:32px;border-radius:var(--r-s)}
+.kbd{border:0;background:rgba(0,0,0,.06);border-radius:4px}
+/* 模态窗口：12px 圆角 + 三点 + 居中标题 + 磨砂 */
+.modal{background:rgba(252,252,254,.96);backdrop-filter:blur(30px);border:1px solid rgba(0,0,0,.16);border-radius:12px;box-shadow:var(--sh-float)}
+.mhead{position:relative;justify-content:center;padding:12px 16px 11px 52px;border-bottom:1px solid var(--line-soft)}
+.mhead::before{content:"";position:absolute;left:16px;top:16px;width:48px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 6px 6px,#FF5F57 0 5px,transparent 5.5px),
+             radial-gradient(circle at 24px 6px,#FEBC2E 0 5px,transparent 5.5px),
+             radial-gradient(circle at 42px 6px,#28C840 0 5px,transparent 5.5px)}
+.mhead .mtitle{padding-left:0;border-left:0}
+.mtitle{font-size:14px;font-weight:600}
+.msubtitle{text-align:center}
+.mx{position:absolute;right:12px;top:10px;width:26px;height:26px;border-radius:var(--r-s)}
+.co-body,.scope-body,.update-body{padding:12px 18px 18px}
+.co-foot{padding-top:14px}
+.toast-item{background:rgba(29,29,31,.92);color:#fff;backdrop-filter:blur(10px)}
+/* 深色主题（最后定义，覆盖浅色 :root） */
+[data-theme="dark"]{
+  --brand:#0A84FF; --brand-h:#409CFF; --brand-s:rgba(10,132,255,.18); --brand-line:rgba(10,132,255,.35);
+  --ink-900:#F5F5F7; --ink-700:#E5E5EA; --ink-500:#A1A1A6; --ink-400:#8E8E93;
+  --line:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.08);
+  --canvas:#1E1E20; --surface:#2C2C2E; --surface-2:#3A3A3C; --container:rgba(10,132,255,.18); --container-2:#3A3A3C;
+  --hover:rgba(255,255,255,.07); --rail-hover:rgba(255,255,255,.07); --row-hover:rgba(10,132,255,.12);
+  --ok:#30D158; --ok-bg:rgba(48,209,88,.16); --warn:#FF9F0A; --warn-bg:rgba(255,159,10,.16);
+  --fail:#FF453A; --fail-bg:rgba(255,69,58,.16); --accent:#FF9F0A;
+  --dot-idle:#30D158; --dot-busy:#0A84FF; --dot-done:#30D158;
+  --sh-card:0 1px 2px rgba(0,0,0,.35); --sh-float:0 18px 48px rgba(0,0,0,.6);
+}
+[data-theme="dark"] .tb{background:rgba(44,44,46,.88)}
+[data-theme="dark"] .rail{background:rgba(38,38,40,.9)}
+[data-theme="dark"] .modal{background:rgba(44,44,46,.96)}
+[data-theme="dark"] .ctl,.ta,[data-theme="dark"] .btn-l2{background:#3A3A3C}
+[data-theme="dark"] .toast-item{background:#F5F5F7;color:#1D1D1F}
+
+/* 关键词文本框高度 */
+.ta-env{height:240px;line-height:1.9;font-size:14px}
+
+/* 应用名称居中显示 */
+.tb-name{display:block;position:absolute;left:50%;transform:translateX(-50%);margin:0;font-size:14px;font-weight:600;color:var(--ink-900);white-space:nowrap}
+.tb-mod{margin-left:68px;font-size:12.5px;color:var(--ink-500);background:transparent;border:0;padding:0;font-weight:500}
+[data-theme="dark"] .tb-name{color:var(--ink-900)}

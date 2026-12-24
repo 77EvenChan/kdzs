@@ -1,9 +1,9 @@
 {
-  "version": "v1.0.0",
-  "notes": "macOS版独立命名、cmd闪窗修复、主要功能回归通过",
+  "version": "v1.0.1",
+  "notes": "统一单风格与命名、启动图标与标题固化、系统托盘、状态记忆闭环、工程化质量门禁",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs_setup.exe",
-  "sha256": "15c5dad4801bcd03b5e78f14a7f0c0e60cc2d803efcfe673e3a1a7f3aced6d5f",
-  "size": 54928562,
+  "sha256": "775a680c87af7b67a1bce44f64fb43da84c149fbdddf2e80ebb7213c0a6dd02d",
+  "size": 55106725,
   "filename": "kdzs_setup.exe",
-  "published_at": "2026-12-24 23:32:00"
+  "published_at": "2026-12-25 06:56:33"
 }

@@ -1,0 +1,10 @@
+# 肯度助手运行依赖（Windows，Python 3.10+）
+Flask>=3.0,<4
+requests>=2.31,<3
+openpyxl>=3.1,<4
+pywin32>=306; sys_platform == "win32"
+
+# 构建 / 质量门禁 / 回归测试
+pyinstaller>=6.5,<7
+ruff>=0.5
+playwright>=1.45

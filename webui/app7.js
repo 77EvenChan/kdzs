@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.0 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.1 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -72,8 +72,17 @@
     clearTimeout(uiStateTimer);
     uiStateTimer = setTimeout(function () { flushUiState(false); }, 350);
   }
-  window.addEventListener('pagehide', function () { flushUiState(true); });
-  window.addEventListener('beforeunload', function () { flushUiState(true); });
+  function saveWinSize() {
+    var w = Math.round(window.outerWidth || 0), h = Math.round(window.outerHeight || 0);
+    if (w > 600 && h > 400) uiPendingState.win_size = [w, h];
+  }
+  var winSizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(winSizeTimer);
+    winSizeTimer = setTimeout(function () { saveWinSize(); flushUiState(false); }, 600);
+  });
+  window.addEventListener('pagehide', function () { saveWinSize(); flushUiState(true); });
+  window.addEventListener('beforeunload', function () { saveWinSize(); flushUiState(true); });
 
   var ICON_MOON = '<path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.2 5.2 0 1 0 6.4 6.4Z"/>';
   var ICON_SUN = '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"/>';
@@ -1167,6 +1176,7 @@
   function activateTab(pane) {
     var tab = document.querySelector('.tab[data-pane="' + pane + '"]');
     if (tab && !tab.classList.contains('active')) tab.click();
+    if (pane) saveUiState({ result_tab: pane });
   }
   function stopPreviewTimer() {
     if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
@@ -1631,7 +1641,10 @@
   });
 
   /* ================= 10. 设置面板 ================= */
+  var lastSettingTab = 'storage';
   function setSettingTab(name) {
+    lastSettingTab = name || 'storage';
+    saveUiState({ settings_tab: lastSettingTab });
     $$('#mSettings .st-tab').forEach(function (b) {
       var on = b.dataset.stab === name;
       b.classList.toggle('active', on);
@@ -1709,7 +1722,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.0');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.1');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -1786,8 +1799,15 @@
 
   /* 站点模板弹窗 */
   $('#railSettings').addEventListener('click', function () {
-    setSettingTab('storage');
-    openMaskModal($('#mSettings'), this);
+    var self = this;
+    apiGet('/ui_state').then(function (r) {
+      var st = (r && r.state) || {};
+      setSettingTab(st.settings_tab || lastSettingTab);
+      openMaskModal($('#mSettings'), self);
+    }).catch(function () {
+      setSettingTab(lastSettingTab);
+      openMaskModal($('#mSettings'), self);
+    });
   });
   var tplView = $('#tplView'), tplForm = $('#tplForm');
   $('#btnNewTpl').addEventListener('click', function () {
@@ -2880,6 +2900,8 @@
 
   function applyServerUiState(state) {
     state = state || {};
+    if (state.settings_tab) lastSettingTab = state.settings_tab;
+    if (state.result_tab) activateTab(state.result_tab);
     if (state.theme) applyTheme(state.theme);
     if (Array.isArray(state.sc_categories) && state.sc_categories.length) {
       scCategories = state.sc_categories.slice();

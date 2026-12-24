@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.0 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.0.1 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
@@ -29,7 +29,7 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.0.0"
+VERSION = "v1.0.1"
 DATA_DIR_NAME = "肯度网工作助手"
 LEGACY_DATA_DIR_NAME = "检测机构采集助手"
 BASE_URL = "https://cx.cnca.cn/CertECloud/dm/qtsOrgInfo/list"
@@ -997,18 +997,7 @@ def create_app():
     def api_quit():
         def _shutdown():
             time.sleep(0.35)
-            srv = globals().get("HTTP_SERVER")
-            if srv:
-                try:
-                    srv.shutdown()
-                except Exception:
-                    pass
-            proc = globals().get("BROWSER_PROC")
-            if proc:
-                try:
-                    proc.terminate()
-                except Exception:
-                    pass
+            _shutdown_desktop(globals().get("BROWSER_PROC"), globals().get("HTTP_SERVER"))
         threading.Thread(target=_shutdown, daemon=True).start()
         return jsonify({"ok": True})
 
@@ -1154,8 +1143,27 @@ def _work_area():
     return 0, 0, sw, sh
 
 
+def _shutdown_desktop(proc=None, server=None):
+    """统一清理 Edge 进程树与本地服务，避免残留与控制台闪窗。"""
+    if proc is not None:
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000), timeout=8)
+            else:
+                proc.kill()
+        except Exception:
+            pass
+    if server is not None:
+        try:
+            server.shutdown()
+        except Exception:
+            pass
+
+
 def _set_window_icon(proc, ico_path):
-    """Edge 应用模式窗口刚创建时即设为程序图标，消除 Edge 图标→程序图标的跳变。"""
+    """Edge 应用模式窗口刚创建时即设为程序图标与程序标题，消除 Edge 图标/127.0.0.1 跳变。"""
     try:
         import ctypes
         import time
@@ -1165,20 +1173,27 @@ def _set_window_icon(proc, ico_path):
             return
         EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
         deadline = time.time() + 8
+        stable_until = 0.0
         while time.time() < deadline:
             found = []
+
             def cb(hwnd, _lparam):
                 pid = ctypes.c_ulong()
                 u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
                 if pid.value == proc.pid and u32.IsWindowVisible(hwnd):
                     found.append(hwnd)
                 return True
+
             u32.EnumWindows(EnumProc(cb), 0)
             for hwnd in found:
-                u32.SendMessageW(hwnd, 0x0080, 1, hicon)
-                u32.SendMessageW(hwnd, 0x0080, 0, hicon)
+                u32.SetWindowTextW(hwnd, APP_NAME)
+                u32.SendMessageW(hwnd, 0x0080, 1, hicon)  # WM_SETICON ICON_BIG
+                u32.SendMessageW(hwnd, 0x0080, 0, hicon)  # WM_SETICON ICON_SMALL
             if found:
-                return
+                if not stable_until:
+                    stable_until = time.time() + 2.0
+                elif time.time() >= stable_until:
+                    return
             time.sleep(0.08)
     except Exception:
         pass
@@ -1216,6 +1231,17 @@ def launch_desktop():
     avail_h = max(680, wh_dip - 72)
     win_w = int(min(avail_w, max(1320, min(1580, ww_dip * 0.86))))
     win_h = int(min(avail_h, max(820, min(1000, wh_dip * 0.86))))
+    # 记忆上次关闭时的窗口尺寸（首次打开使用自适应默认值）
+    try:
+        import v76_service
+        ws = (v76_service.get_service().get_ui_state().get("state") or {}).get("win_size")
+        if isinstance(ws, list) and len(ws) == 2:
+            w0, h0 = int(ws[0]), int(ws[1])
+            if w0 > 600 and h0 > 400:
+                win_w = max(1020, min(avail_w, w0))
+                win_h = max(680, min(avail_h, h0))
+    except Exception:
+        pass
     px = wx + max(0, (ww - int(round(win_w * scale))) // 2)
     py = wy + max(0, (wh - int(round(win_h * scale))) // 2)
     profile = tempfile.mkdtemp(prefix="kendu_ui_")
@@ -1242,25 +1268,22 @@ def launch_desktop():
         pass
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     BROWSER_PROC = proc
-    threading.Thread(target=_set_window_icon, args=(proc, resource_path("app_icon.ico")), daemon=True).start()
+    ico_path = resource_path("app_icon.ico")
+    tray_stop = threading.Event()
+    threading.Thread(target=_set_window_icon, args=(proc, ico_path), daemon=True).start()
+    try:
+        import tray
+        tray.start_tray(proc, ico_path, tray_stop,
+                        on_exit=lambda: _shutdown_desktop(proc, server))
+    except Exception:
+        pass
     try:
         proc.wait()
     except KeyboardInterrupt:
         pass
     finally:
-        try:
-            if os.name == "nt":
-                subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000), timeout=8)
-            else:
-                proc.kill()
-        except Exception:
-            pass
-        try:
-            server.shutdown()
-        except Exception:
-            pass
+        tray_stop.set()
+        _shutdown_desktop(proc, server)
         shutil.rmtree(profile, ignore_errors=True)
 
 

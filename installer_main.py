@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.0 单文件安装程序（含卸载）。
+"""肯度助手 v1.0.1 单文件安装程序（含卸载）。
 
 用法：
   正常启动：现代化图形安装向导
@@ -15,7 +15,7 @@ import tkinter as tk
 from tkinter import filedialog
 
 APP_NAME = "肯度助手"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 PUBLISHER = "陈逸飞"
 EXE_NAME = APP_NAME + ".exe"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\肯度助手"

@@ -126,7 +126,7 @@
                 <span id="btnStartLabel">开始采集</span>
               </button>
               <button class="btn-stop hidden" id="btnStop" type="button" title="停止采集并保留断点，下次可续采" disabled>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1"/></svg>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><rect x="6" y="6" width="4" height="4" rx="0.8" fill="currentColor" stroke="none"/></svg>
                 <span id="btnStopLabel">停止并保留断点</span>
               </button>
             </div>
@@ -803,14 +803,14 @@
         </div>
 
         <div class="st-pane" data-spane="update">
-          <h3 class="st-h">更新源（局域网自动更新）</h3>
+          <h3 class="st-h">更新源（GitHub 自动更新）</h3>
           <div class="st-field">
             <label class="st-l" for="setUpdateUrl">更新服务器地址</label>
             <div class="st-row">
               <input class="ctl" id="setUpdateUrl" type="text" placeholder="如：http://192.168.1.10:8765">
               <button class="btn-l2" id="btnSaveUpdateUrl" type="button">保存</button>
             </div>
-            <p class="st-note">填写局域网内其他终端可访问的地址；程序启动会自动检查，也可在「关于」页手动检查。更新只替换 exe，data 目录保留。</p>
+            <p class="st-note">默认从 GitHub 仓库（77EvenChan/kdzs）拉取版本清单；程序启动会自动检查，也可在「关于」页手动检查。更新只替换 exe，data 目录保留。</p>
           </div>
           <div class="st-field">
             <div class="st-row">
@@ -837,7 +837,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.0.0 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.0.1 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -926,7 +926,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.0.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.0.1</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">

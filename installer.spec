@@ -21,7 +21,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='肯度助手_v1.0.0_安装程序',
+    name='肯度助手_安装程序',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

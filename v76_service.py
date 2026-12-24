@@ -40,7 +40,7 @@ APP_NAME = "肯度助手"
 DEFAULT_SCRIPTS = []  # 话术由用户自行录入，不预置模板
 
 
-VERSION = "v1.0.0"
+VERSION = "v1.0.1"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -873,7 +873,12 @@ class Service76(object):
         except Exception:
             state = {}
         allowed = ("module", "clean_html", "clean_result", "clean_opts", "clean_opts_ver", "clean_stats",
-                   "result_tab", "settings_tab", "clean_ts", "words", "theme", "sc_categories")
+                   "result_tab", "settings_tab", "clean_ts", "words", "theme", "sc_categories", "win_size")
+        if "win_size" in payload:
+            ws = payload.get("win_size")
+            if not (isinstance(ws, list) and len(ws) == 2 and
+                    all(isinstance(x, (int, float)) and 600 <= x <= 10000 for x in ws)):
+                payload = {k: v for k, v in payload.items() if k != "win_size"}
         for k in allowed:
             if k in payload:
                 v = payload.get(k)
@@ -2410,7 +2415,7 @@ class Service76(object):
         base = self._update_base()
         if not base:
             return {"ok": True, "has_update": False, "configured": False,
-                    "message": "未配置更新源，请在「设置 → 更新源」填写局域网地址"}
+                    "message": "未配置更新源，请在「设置 → 更新源」填写 GitHub 更新源地址"}
         try:
             r = requests.get(base + "/version.json", timeout=5, headers={"Cache-Control": "no-cache"})
             if r.status_code != 200:

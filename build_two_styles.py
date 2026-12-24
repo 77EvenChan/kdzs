@@ -19,7 +19,7 @@ def run(cmd):
 def main():
     for style, out in (
         ("a", r"P:\工作专用\肯度助手_风格A.exe"),
-        ("b", r"P:\工作专用\肯度助手_风格B_macOS.exe"),
+        ("b", r"P:\工作专用\肯度助手_macOS版.exe"),
     ):
         shutil.copyfile(os.path.join(WEBUI, "style_%s.css" % style), os.path.join(WEBUI, "app7.css"))
         run([PY, "-m", "PyInstaller", "--clean", "--noconfirm", "肯度网工作助手.spec"])

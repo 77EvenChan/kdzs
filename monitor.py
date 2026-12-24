@@ -12,6 +12,7 @@ from datasources import get_site
 
 TASK_NAME = "肯度网工作助手-每日增量监控"
 LEGACY_TASK_NAME = "检测机构采集助手-每日增量监控"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
 
 
 def _base_dir():
@@ -184,13 +185,13 @@ def create_task(time_str, exe_cmd):
     """创建/更新 Windows 每日计划任务。返回 (成功, 输出信息)。"""
     try:
         subprocess.run(["schtasks", "/Delete", "/TN", LEGACY_TASK_NAME, "/F"],
-                       capture_output=True, timeout=15)
+                       capture_output=True, timeout=15, creationflags=NO_WINDOW)
     except Exception:
         pass
     try:
         p = subprocess.run(
             ["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", time_str, "/TN", TASK_NAME, "/TR", exe_cmd],
-            capture_output=True, timeout=30,
+            capture_output=True, timeout=30, creationflags=NO_WINDOW,
         )
         out = (p.stdout or b"") + (p.stderr or b"")
         text = out.decode("gbk", errors="ignore") or out.decode("utf-8", errors="ignore")
@@ -202,7 +203,7 @@ def create_task(time_str, exe_cmd):
 def delete_task():
     try:
         p = subprocess.run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"],
-                           capture_output=True, timeout=20)
+                           capture_output=True, timeout=20, creationflags=NO_WINDOW)
         out = (p.stdout or b"") + (p.stderr or b"")
         text = out.decode("gbk", errors="ignore") or out.decode("utf-8", errors="ignore")
         return p.returncode == 0, text.strip()
@@ -214,7 +215,7 @@ def query_task():
     for name in (TASK_NAME, LEGACY_TASK_NAME):
         try:
             p = subprocess.run(["schtasks", "/Query", "/TN", name],
-                               capture_output=True, timeout=15)
+                               capture_output=True, timeout=15, creationflags=NO_WINDOW)
             if p.returncode == 0:
                 return True
         except Exception:

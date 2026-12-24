@@ -587,3 +587,6 @@ input[type="text"],input[type="search"],input[type="time"],input[type="password"
 [data-theme="dark"] .btn-l1{color:#0D1624}
 [data-theme="dark"] .toast-item{background:#E2E8F0;color:#0D1624}
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3B4E68}
+
+/* 风格 A 顶栏不重复显示应用名（窗口标题栏已有） */
+.tb-name{display:none}

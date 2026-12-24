@@ -679,3 +679,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 
 /* 修复 macOS 覆盖层对关键词文本框高度的覆盖 */
 .ta-env{height:240px;line-height:1.9;font-size:14px}
+
+/* macOS 版应用名称居中显示（更正名称展示） */
+.tb-name{display:block;position:absolute;left:50%;transform:translateX(-50%);margin:0;font-size:14px;font-weight:600;color:var(--ink-900);white-space:nowrap}
+.tb-mod{margin-left:68px;font-size:12.5px;color:var(--ink-500);background:transparent;border:0;padding:0;font-weight:500}
+[data-theme="dark"] .tb-name{color:var(--ink-900)}

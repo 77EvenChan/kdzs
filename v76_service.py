@@ -2359,11 +2359,10 @@ class Service76(object):
     # ------------------------------------------------------------------ 诊断包
     def diagnostics(self):
         try:
-            desktop = os.path.join(os.path.expanduser("~"), "Desktop")
-            if not os.path.isdir(desktop):
-                desktop = os.path.expanduser("~")
-            ts = datetime.now().strftime("%Y%m%d_%H%M")
-            out = os.path.join(desktop, "diag_v76_%s.zip" % ts)
+            out_dir = self.settings.get("export_dir") or os.path.join(self.settings["data_dir"], "exports")
+            os.makedirs(out_dir, exist_ok=True)
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            out, _ = unique_export_path(out_dir, "diag_v76_%s.zip" % ts)
             settings_pub = dict(self.settings)
             # 去掉可能敏感的 URL / 任何不确定项
             settings_pub.pop("update_url", None)

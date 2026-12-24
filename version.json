@@ -2,8 +2,8 @@
   "version": "v1.0.2",
   "notes": "停止响应优化至2-3秒、取消安装程序改为单exe自更新、首次启动存储位置引导、采集关键词与清洗功能加强",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
-  "sha256": "a5424186d90e6cbd27f53ad4a97920e12440f6f8f04e6dd873cb18ac863c13a1",
-  "size": 44041113,
+  "sha256": "9df77e03bcd4df025d0243cf5be4ac49ad7aa9cf66d73f90d37bafff86a6dbb2",
+  "size": 44040601,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 07:29:05"
+  "published_at": "2026-12-25 07:35:21"
 }

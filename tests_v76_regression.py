@@ -586,7 +586,9 @@ def test_api():
     # 诊断包
     r = post("/api/v76/diagnostics", timeout=30)
     j = r.json()
-    check("api.diagnostics.导出成功", j.get("ok") is True and os.path.isfile(j.get("path", "")), j)
+    desk_dir = os.path.join(os.path.expanduser("~"), "Desktop")
+    check("api.diagnostics.导出成功", j.get("ok") is True and os.path.isfile(j.get("path", ""))
+          and os.path.dirname(os.path.abspath(j.get("path", ""))) != os.path.abspath(desk_dir), j)
     if j.get("ok"):
         check("api.diagnostics.zip 有效", j["path"].endswith(".zip") and os.path.getsize(j["path"]) > 200)
         import zipfile

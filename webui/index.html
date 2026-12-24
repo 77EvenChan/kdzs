@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>肯度助手</title>
+<link rel="icon" href="/assets/logo-app.svg">
+<link rel="stylesheet" href="/assets/app7.css">
+</head>
+<body>
+<div class="app7" id="app7">
+
+  <!-- ===== 顶栏 44px ===== -->
+  <header class="tb">
+    <span class="tb-mod" id="modName">数据采集</span>
+    <nav class="tb-menus" aria-label="菜单">
+      <button class="tb-menu" type="button" data-menu="file" aria-haspopup="dialog" aria-expanded="false">文件</button>
+      <span class="tb-div" aria-hidden="true"></span>
+      <button class="tb-menu" type="button" data-menu="history" aria-haspopup="dialog" aria-expanded="false">任务历史</button>
+      <button class="tb-menu" type="button" data-menu="tools" aria-haspopup="dialog" aria-expanded="false">采集工具</button>
+      <span class="tb-div" aria-hidden="true"></span>
+      <button class="tb-menu" type="button" data-menu="help" aria-haspopup="dialog" aria-expanded="false">帮助</button>
+      <button class="tb-menu" type="button" data-menu="about" aria-haspopup="dialog" aria-expanded="false">关于</button>
+    </nav>
+    <span class="tb-spacer"></span>
+    <button class="tb-theme" id="btnTheme" type="button" title="切换浅色 / 深色主题" aria-label="切换主题">
+      <svg id="themeIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.2 5.2 0 1 0 6.4 6.4Z"/></svg>
+    </button>
+    <span class="tb-chip"><i class="tb-dot" id="tbDot"></i><span id="tbStatus">就绪</span></span>
+  </header>
+
+  <div class="body7">
+
+    <!-- ===== 左栏 168px ===== -->
+    <aside class="rail" aria-label="工作模块">
+      <div class="rail-title">工作模块</div>
+      <button class="rail-item active" type="button" data-module="collect" aria-current="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 3h11.2L9.4 8v5.2L6.6 11.6V8L2.4 3Z"/></svg>
+        <span>数据采集</span>
+      </button>
+      <button class="rail-item" type="button" data-module="clean">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 2.6l4 4"/><path d="M11.3 4.5 6.2 9.6l-.7 1.7 1.7-.7 5.1-5.1"/><path d="M5.5 11.3 3 13.4"/></svg>
+        <span>文本清洗</span>
+      </button>
+      <button class="rail-item" type="button" data-module="scripts">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10v8.2H6.6L3.6 13.8v-2.4H3z"/><path d="M5.6 6.2h4.8M5.6 8.6h3.2"/></svg>
+        <span>话术提炼</span>
+      </button>
+      <button class="rail-item" type="button" data-module="vault">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1.4"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7"/><circle cx="8" cy="10.2" r=".8"/></svg>
+        <span>密码管理</span>
+      </button>
+      <button class="rail-item" type="button" data-module="keys">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="4" width="12.4" height="8" rx="1.4"/><path d="M4.4 6.6h.01M7 6.6h.01M9.6 6.6h.01M12.2 6.6h.01M4.4 9h.01M11.6 9h.01M5.6 9h4.8"/></svg>
+        <span>快捷键库</span>
+      </button>
+      <button class="rail-item" type="button" data-module="plugins">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 2.4v3M9.8 2.4v3M4.4 5.4h7.2v2.2a3.6 3.6 0 0 1-7.2 0V5.4Z"/><path d="M8 11.2v2.4"/></svg>
+        <span>插件仓库</span>
+      </button>
+      <div class="rail-foot">
+        <button class="rail-item" type="button" id="railSettings">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1"/></svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ===== 中列 ===== -->
+    <main class="center">
+
+      <!-- 模块 A：数据采集 -->
+      <section class="mpage active" id="mod-collect" aria-label="数据采集">
+
+        <div class="col-top">
+          <!-- 断点恢复条（有真实断点才显示） -->
+          <div class="ckpt hidden" id="ckptBar">
+            <span class="ckpt-txt" id="ckptTxt"></span>
+            <span class="ckpt-act">
+              <button class="btn-ghost-sm" id="btnResume" type="button">续采</button>
+              <button class="tlink" id="btnDropCkpt" type="button">放弃并删除断点</button>
+            </span>
+          </div>
+
+          <!-- 条件面板 -->
+          <div class="panel cond">
+            <div class="crow">
+              <span class="clab">采集站点</span>
+              <span class="cval" id="siteName">全国认证认可信息公共服务平台（cx.cnca.cn）</span>
+            </div>
+
+            <div class="crow">
+              <span class="clab">地区范围</span>
+              <div class="sels">
+                <span class="sel-wrap">
+                  <select class="ctl" id="selProvince" aria-label="省份"></select>
+                </span>
+                <span class="sel-wrap">
+                  <select class="ctl" id="selCity" aria-label="地市"></select>
+                </span>
+                <span class="sel-wrap">
+                  <select class="ctl" id="selDistrict" aria-label="区县"></select>
+                </span>
+              </div>
+            </div>
+
+            <div class="crow crow-biz">
+              <span class="clab">业务范围<em class="csub">场所能力分类</em></span>
+              <div class="bizs" id="bizChips"><span class="biz-fixed">环境检测</span></div>
+              <button class="tlink" id="btnEnvKw" type="button">设置关键词</button>
+            </div>
+
+          </div>
+
+          <!-- 操作条 -->
+          <div class="opbar">
+            <div class="opnote-wrap">
+              <span class="opnote" id="condHint">条件就绪</span>
+              <!-- 自动补全联系方式（功能暂缓，下一版本启用） -->
+            </div>
+            <div class="opbtns">
+              <button class="btn-l2" id="btnPreview" type="button" title="一直抽到 10 家匹配环境检测的企业即停止">试采 10 家</button>
+              <button class="btn-l1" id="btnStart" type="button">
+                <svg id="startIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 3.4 12 8l-6.6 4.6V3.4Z"/></svg>
+                <span id="btnStartLabel">开始采集</span>
+              </button>
+              <button class="btn-stop hidden" id="btnStop" type="button" title="停止采集并保留断点，下次可续采" disabled>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1"/></svg>
+                <span id="btnStopLabel">停止并保留断点</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-bot">
+          <section class="panel results" aria-label="执行结果">
+            <div class="res-head">
+              <span class="res-title">执行结果</span>
+              <div class="tabs" role="tablist" aria-label="执行结果页签">
+                <button class="tab active" type="button" role="tab" aria-selected="true" data-pane="hits">命中结果 <b id="tabHitsN">0</b></button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-pane="fail">异常明细 <b id="tabFailN">0</b></button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-pane="retry">重试队列 <b id="tabRetryN">0</b></button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-pane="log">运行日志</button>
+              </div>
+            </div>
+
+            <!-- 命中结果 -->
+            <div class="pane active" id="pane-hits" role="tabpanel">
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <colgroup>
+                    <col style="width:44px"><col><col style="width:19%"><col style="width:22%"><col style="width:74px"><col style="width:104px">
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>序号</th>
+                      <th>企业名称</th>
+                      <th>业务范围</th>
+                      <th>联系方式</th>
+                      <th>优先级</th>
+                      <th>采集结果</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hitsBody">
+                    <tr><td colspan="6"><div class="shint" style="padding:8px 2px">暂无结果：点击「试采 10 家」或「开始采集」</div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="res-foot">
+                <span id="hitsFoot">共 0 条 · 第 1 / 1 页</span>
+                <span class="pager">
+                  <button class="pbtn" id="btnPrevPage" type="button" disabled>上一页</button>
+                  <button class="pbtn" id="btnNextPage" type="button">下一页</button>
+                </span>
+              </div>
+            </div>
+
+            <!-- 异常明细 -->
+            <div class="pane" id="pane-fail" role="tabpanel">
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <colgroup>
+                    <col style="width:44px"><col><col style="width:20%"><col style="width:30%"><col style="width:86px">
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>序号</th>
+                      <th>企业名称</th>
+                      <th>业务范围</th>
+                      <th>失败原因</th>
+                      <th>发生时间</th>
+                    </tr>
+                  </thead>
+                  <tbody id="failBody">
+                    <tr><td colspan="5"><div class="shint" style="padding:8px 2px">暂无异常</div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="res-foot">
+                <span id="failFoot">共 0 条</span>
+                <span class="pager"></span>
+              </div>
+            </div>
+
+            <!-- 重试队列 -->
+            <div class="pane" id="pane-retry" role="tabpanel">
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <colgroup>
+                    <col style="width:44px"><col><col style="width:26%"><col style="width:76px"><col style="width:96px">
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>序号</th>
+                      <th>企业名称</th>
+                      <th>状态</th>
+                      <th>重试</th>
+                      <th>下次重试</th>
+                    </tr>
+                  </thead>
+                  <tbody id="retryBody">
+                    <tr><td colspan="5"><div class="shint" style="padding:8px 2px">暂无重试项</div></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="res-foot">
+                <span id="retryFoot">共 0 条</span>
+                <span class="pager"><button class="pbtn" id="btnRetryFailed" type="button" disabled>重跑失败项</button></span>
+              </div>
+            </div>
+
+            <!-- 运行日志 -->
+            <div class="pane" id="pane-log" role="tabpanel">
+              <div class="logbox" id="logBox">
+                <div class="ln"><span class="ln-t">[—]</span><span>暂无日志</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 模块 B：文本清洗 -->
+      <section class="mpage" id="mod-clean" aria-label="文本清洗">
+
+        <div class="panel cl-panel cl-top">
+          <div class="phead">
+            <h2 class="ptitle">原文粘贴区</h2>
+            <span class="phead-hint">支持从网页 / Word / Excel 直接粘贴，自动保留表格与排版</span>
+            <div class="phead-act">
+              <button class="tlink" id="btnSample" type="button">填入示例</button>
+              <button class="tlink" id="btnClearInput" type="button">清空</button>
+            </div>
+          </div>
+          <div class="rich-wrap">
+            <div class="rich-editor" id="cleanInput" contenteditable="true" spellcheck="false" aria-label="原文粘贴区" data-placeholder="在此粘贴公告原文（Ctrl+V），会保留原有表格、段落与排版…"></div>
+          </div>
+          <div class="clean-toolbar">
+            <div class="citems">
+              <button class="btn-l2" id="btnCleanOpts" type="button">清洗项目 · 设置…</button>
+              <span class="citems-sum" id="cleanOptsSummary">超链接、字体颜色、背景色/高亮、过滤词库</span>
+            </div>
+            <div class="opbtns">
+              <button class="btn-l1" id="btnRunClean" type="button">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 2.6l4 4"/><path d="M11.3 4.5 6.2 9.6l-.7 1.7 1.7-.7 5.1-5.1"/><path d="M5.5 11.3 3 13.4"/><path d="M11.5 10.4l2.2 2.2M12.6 11.5l-2.2 2.2" opacity=".35"/></svg>
+                <span>执行清洗</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel cl-panel cl-bot">
+          <div class="phead">
+            <h2 class="ptitle">清洗结果</h2>
+            <span class="cstats" id="cleanStats">粘贴原文后点击「执行清洗」</span>
+            <button class="btn-l2 btn-sm" id="btnCopyClean" type="button" style="margin-left:auto">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="5.4" width="7.2" height="8" rx="1.2"/><path d="M10.6 5.4V4.2c0-.66-.54-1.2-1.2-1.2H4.2c-.66 0-1.2.54-1.2 1.2v5.2c0 .66.54 1.2 1.2 1.2h1.2"/></svg>
+              <span>复制结果</span>
+            </button>
+          </div>
+          <div class="rich-out" id="cleanOutput" tabindex="0" role="region" aria-label="清洗结果"></div>
+        </div>
+      </section>
+      <!-- 模块 C：话术提炼 -->
+      <section class="mpage" id="mod-scripts" aria-label="话术提炼">
+        <div class="scripts-wrap">
+          <aside class="sc-side">
+            <div class="sc-toolbar">
+              <input class="ctl sc-search" id="scSearch" type="search" placeholder="搜索话术…" aria-label="搜索话术">
+            </div>
+            <div class="sc-toolbar sc-toolbar-2">
+              <button class="tlink" id="btnExportScripts" type="button">导出话术</button>
+              <button class="tlink" id="btnImportScripts" type="button">导入话术</button>
+              <input type="file" id="fileImportScripts" accept=".json,application/json" class="hidden">
+            </div>
+            <div class="sc-list" id="scList" role="listbox" aria-label="话术列表">
+              <p class="shint">加载中…</p>
+            </div>
+          </aside>
+          <section class="panel sc-main">
+            <div class="sc-view" id="scView">
+              <div class="sc-head">
+                <div class="sc-titles">
+                  <h2 class="sc-title" id="scTitle">选择或新建一条话术</h2>
+                  <div class="sc-meta" id="scMeta"></div>
+                </div>
+                <div class="sc-actions">
+                  <button class="btn-l1 btn-sm" id="btnNewScript" type="button">＋ 新建</button>
+                  <button class="btn-l2 btn-sm" id="btnCopyScript" type="button">复制话术</button>
+                  <button class="btn-l2 btn-sm" id="btnEditScript" type="button">编辑</button>
+                  <button class="btn-l2 btn-sm" id="btnDelScript" type="button">删除</button>
+                </div>
+              </div>
+              <div class="sc-body" id="scBody" tabindex="0">点击左侧话术，打电话时照着读。</div>
+            </div>
+            <div class="sc-edit hidden" id="scEdit">
+              <div class="sc-head"><h2 class="sc-title">编辑话术</h2></div>
+              <div class="sc-form">
+                <label class="sc-fld"><span>标题</span><input class="ctl" id="scInTitle" type="text" maxlength="60" placeholder="例如：开场白（环评检测）"></label>
+                <label class="sc-fld"><span>分类</span>
+                  <div class="sc-cat-row">
+                    <select class="ctl" id="scInCatSel" aria-label="选择分类"></select>
+                    <input class="ctl" id="scInCatNew" type="text" maxlength="20" placeholder="或输入新分类">
+                  </div>
+                </label>
+                <label class="sc-fld sc-fld-body"><span>话术内容</span>
+                  <div class="sc-rich-wrap">
+                    <div class="sc-rich-bar">
+                      <button class="sc-fmt" type="button" data-fmt="bold" title="加粗"><b>B</b></button>
+                      <button class="sc-fmt" type="button" data-fmt="italic" title="斜体"><i>I</i></button>
+                      <button class="sc-fmt" type="button" data-fmt="underline" title="下划线"><u>U</u></button>
+                      <select class="sc-fmt-sel" data-fmt="fontSize" title="字号"><option value="">字号</option><option value="2">小</option><option value="3">标准</option><option value="5">大</option></select>
+                      <select class="sc-fmt-sel" data-fmt="fontName" title="字体"><option value="">字体</option><option value="Microsoft YaHei">微软雅黑</option><option value="SimSun">宋体</option><option value="SimHei">黑体</option></select>
+                    </div>
+                    <div class="ta sc-rich" id="scInContent" contenteditable="true" spellcheck="false" data-placeholder="写下打电话时要说的话，可选中文字设置加粗、字号与字体…"></div>
+                  </div>
+                </label>
+              </div>
+              <div class="sc-edit-act">
+                <button class="tlink" id="btnCancelEdit" type="button">取消</button>
+                <button class="btn-l1 btn-sm" id="btnSaveScript" type="button">保存话术</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <!-- 模块 D：密码管理（伪表格） -->
+      <section class="mpage" id="mod-vault" aria-label="密码管理">
+        <div class="vault-wrap">
+          <div class="vault-bar">
+            <span class="vault-title">网站账号密码</span>
+            <input class="ctl vault-search" id="vaultSearch" type="search" placeholder="搜索网站 / 网址 / 账号…" aria-label="搜索密码记录">
+            <span class="vault-count" id="vaultCount">0 条</span>
+            <button class="btn-l1 btn-sm" id="btnVaultNew" type="button">＋ 新增</button>
+          </div>
+          <div class="panel vault-table">
+            <table class="tbl tbl-vault">
+              <colgroup><col style="width:44px"><col style="width:15%"><col style="width:19%"><col style="width:15%"><col style="width:15%"><col><col style="width:150px"></colgroup>
+              <thead><tr><th>序号</th><th>网站名称</th><th>网址</th><th>账号</th><th>密码</th><th>备注</th><th>操作</th></tr></thead>
+              <tbody id="vaultBody"></tbody>
+            </table>
+          </div>
+          <div class="vault-foot">仅本机存储，密码已做轻量保护；请勿在此保存高敏感凭证</div>
+        </div>
+      </section>
+
+      <!-- 模块 E：快捷键库（仿飞书云文档） -->
+      <section class="mpage" id="mod-keys" aria-label="快捷键库">
+        <div class="keys-doc">
+          <aside class="keys-nav">
+            <div class="keys-nav-t">目录</div>
+            <div id="keysNav"></div>
+          </aside>
+          <div class="keys-main">
+            <div class="keys-bar">
+              <input class="ctl keys-search" id="keysSearch" type="search" placeholder="搜索快捷键或用途…" aria-label="搜索快捷键">
+              <span class="keys-count" id="keysCount"></span>
+            </div>
+            <div class="keys-scroll" id="keysContent"></div>
+          </div>
+        </div>
+      </section>
+      <!-- 模块 F：插件仓库（占位 + 待开发遮罩） -->
+      <section class="mpage" id="mod-plugins" aria-label="插件仓库">
+        <div class="plugins-wrap">
+          <div class="plugins-head">
+            <span class="ptitle">插件仓库</span>
+            <span class="shint">扩展能力一览 · 即将开放</span>
+          </div>
+          <div class="plugins-stage">
+            <div class="plugins-grid" id="pluginsGrid"></div>
+            <div class="plugins-mask">
+              <div class="plugins-mask-card">
+                <div class="plugins-mask-ic">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+                </div>
+                <div class="plugins-mask-t">插件仓库 · 待开发</div>
+                <div class="plugins-mask-s">插件能力正在规划中，开放后可在设置中启用与更新</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== 右栏 248px（3:3:4） ===== -->
+    <aside class="side">
+      <!-- 右栏 · 数据采集 -->
+      <div class="spage active" id="sideCollect">
+        <section class="ssec ssec-2">
+          <div class="shead"><span class="stitle">任务状态</span><span class="run-badge" id="runBadge">空闲</span></div>
+          <div class="site-mini"><span class="sline" id="siteLine">cx.cnca.cn · 会话自动维护</span><span class="stime" id="siteTime">—</span></div>
+          <div class="run-pct" id="runPct">—</div>
+          <div class="run-bar"><i id="runBar" style="width:0%"></i></div>
+          <div class="mgrid">
+            <div class="metric"><span class="ml">已检</span><span class="mv" id="mChecked">—</span></div>
+            <div class="metric"><span class="ml">命中</span><span class="mv" id="mHits">0</span></div>
+            <div class="metric"><span class="ml">异常</span><span class="mv" id="mFail">0</span></div>
+            <div class="metric"><span class="ml">速率</span><span class="mv" id="mRate">—</span></div>
+          </div>
+          <div class="scope-note" id="listScope">官网 — 家 · 补充 — 家</div>
+          <button class="tlink scope-link" id="btnScopeInfo" type="button">数量口径说明</button>
+          <div class="run-note" id="runNote">未开始</div>
+          <div class="sfoot sfoot-session">cx.cnca.cn · 会话自动维护 · 本机处理不上传</div>
+        </section>
+
+        <section class="ssec ssec-3">
+          <div class="shead"><span class="stitle">导出记录</span></div>
+          <div class="exp-card">
+            <div class="exp-file" id="exportFile">尚未导出</div>
+            <div class="exp-meta" id="exportMeta"></div>
+          </div>
+          <button class="btn-l2 exp-open" id="btnOpenExport" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 5.2c0-.66.54-1.2 1.2-1.2h2.2l1.2 1.3h5.4c.66 0 1.2.54 1.2 1.2v4.8c0 .66-.54 1.2-1.2 1.2H3.6c-.66 0-1.2-.54-1.2-1.2V5.2Z"/></svg><span>打开导出文件夹</span></button>
+          <button class="tlink exp-retry" id="btnExportRetry" type="button">重新导出本次结果</button>
+        </section>
+      </div>
+
+      <!-- 右栏 · 文本清洗 -->
+      <div class="spage" id="sideClean">
+        <section class="ssec side-top">
+          <div class="shead"><span class="stitle">清洗统计</span><span class="stime" id="cleanStatTime">尚未清洗</span></div>
+          <div class="stat-grid stat-grid-2">
+            <div class="kv"><span class="kl">原文字数</span><span class="kvv" id="stOrig">—</span></div>
+            <div class="kv"><span class="kl">清洗后</span><span class="kvv" id="stOut">—</span></div>
+            <div class="kv"><span class="kl">删除字数</span><span class="kvv" id="stDel">—</span></div>
+            <div class="kv"><span class="kl">超链接</span><span class="kvv" id="stLink">—</span></div>
+          </div>
+          <div class="stat-detail" id="cleanStatDetail"><p class="shint">执行清洗后在此显示各项处理统计</p></div>
+        </section>
+        <section class="ssec side-words">
+          <div class="shead"><span class="stitle">过滤词库</span><span class="stime" id="wordCount">0 词</span></div>
+          <p class="st-note">命中词条的文字会被删除（如广告词、免责声明），不影响表格结构。</p>
+          <div class="word-add-row">
+            <input class="ctl" id="wordQuickAdd" type="text" maxlength="40" placeholder="输入要过滤的词，如：企业信息">
+            <button class="btn-l2 btn-sm" id="btnWordQuickAdd" type="button">添加</button>
+          </div>
+          <div class="wchips" id="wordList"></div>
+        </section>
+      </div>
+      <!-- 右栏 · 话术提炼 -->
+      <div class="spage" id="sideScripts">
+        <section class="ssec side-top">
+          <div class="shead"><span class="stitle">话术库</span></div>
+          <div class="stat-grid">
+            <div class="kv"><span class="kl">话术总数</span><span class="kvv" id="scStatTotal">0</span></div>
+            <div class="kv"><span class="kl">当前字数</span><span class="kvv" id="scStatLen">0</span></div>
+            <div class="kv"><span class="kl">最近更新</span><span class="kvv" id="scStatTime">—</span></div>
+          </div>
+          <div class="shead ssub hidden" id="scCatHead"><span class="stitle">分类</span><button class="tlink" id="btnManageScCats" type="button">管理</button></div>
+          <div class="wchips hidden" id="scCatChips"></div>
+        </section>
+        <section class="ssec side-diff">
+          <div class="shead"><span class="stitle">拨打提示</span><span class="stime" id="callTipState">自动保存</span></div>
+          <textarea class="ta call-tip" id="callTip" spellcheck="false" placeholder="在这里写下你自己的拨打提示，输入后自动保存…" aria-label="拨打提示"></textarea>
+        </section>
+      </div>
+      <div class="spage" id="sideVault">
+        <section class="ssec side-top">
+          <div class="shead"><span class="stitle">密码库概览</span></div>
+          <div class="stat-grid">
+            <div class="kv"><span class="kl">记录总数</span><span class="kvv" id="vaultStatTotal">0</span></div>
+            <div class="kv"><span class="kl">密码显示</span><span class="kvv" id="vaultStatShown">隐藏</span></div>
+          </div>
+          <div class="shead ssub"><span class="stitle">安全提示</span></div>
+          <p class="shint">数据仅保存在本机数据库，不上传服务器；复制后请及时清除剪贴板。</p>
+        </section>
+        <section class="ssec side-diff">
+          <div class="shead"><span class="stitle">快捷操作</span></div>
+          <button class="btn-l2 exp-open" id="btnVaultShowAll" type="button">显示 / 隐藏全部密码</button>
+        </section>
+      </div>
+      <div class="spage" id="sideKeys">
+        <section class="ssec side-top">
+          <div class="shead"><span class="stitle">快捷键库</span></div>
+          <div class="stat-grid">
+            <div class="kv"><span class="kl">收录条目</span><span class="kvv" id="keysStatTotal">0</span></div>
+            <div class="kv"><span class="kl">当前分类</span><span class="kvv" id="keysStatCat">全部</span></div>
+          </div>
+          <div class="shead ssub"><span class="stitle">使用说明</span></div>
+          <p class="shint">点击按键组合即可复制；左侧目录按软件与场景分类。</p>
+        </section>
+      </div>
+      <div class="spage" id="sidePlugins">
+        <section class="ssec side-top">
+          <div class="shead"><span class="stitle">插件仓库</span><span class="tag">待开发</span></div>
+          <div class="stat-grid">
+            <div class="kv"><span class="kl">规划插件</span><span class="kvv" id="pluginsStatTotal">0</span></div>
+            <div class="kv"><span class="kl">已启用</span><span class="kvv">0</span></div>
+          </div>
+          <div class="shead ssub"><span class="stitle">说明</span></div>
+          <p class="shint">插件将采用独立扩展包，开放后可按需启用与在线更新。</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ===== 锚定浮层：文件 ===== -->
+<div class="float hidden" id="floatFile" role="dialog" aria-label="文件" tabindex="-1">
+  <div class="float-head"><span class="float-title">文件</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="f-list">
+    <button class="f-item" type="button" data-act="open-export">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 5.2c0-.66.54-1.2 1.2-1.2h2.2l1.2 1.3h5.4c.66 0 1.2.54 1.2 1.2v4.8c0 .66-.54 1.2-1.2 1.2H3.6c-.66 0-1.2-.54-1.2-1.2V5.2Z"/></svg>
+      <span>打开导出文件夹</span>
+    </button>
+    <button class="f-item" type="button" data-act="goto-storage">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="4" rx="4.6" ry="1.8"/><path d="M3.4 4v8c0 1 2.06 1.8 4.6 1.8s4.6-.8 4.6-1.8V4"/></svg>
+      <span>存储位置…</span>
+    </button>
+    <button class="f-item" type="button" data-act="exit">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 3.4H3.9c-.66 0-1.2.54-1.2 1.2v6.8c0 .66.54 1.2 1.2 1.2h2.5"/><path d="M9.4 5.2 12.4 8l-3 2.8"/><path d="M12.4 8H6.6"/></svg>
+      <span>退出</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== 锚定浮层：采集工具（左列表 + 右说明） ===== -->
+<div class="float tool-float hidden" id="floatTools" role="dialog" aria-label="采集工具" tabindex="-1">
+  <div class="float-head"><span class="float-title">采集工具</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="tool-body">
+  <div class="tl-list" role="tablist" aria-label="采集工具">
+    <button class="tl-item active" type="button" role="tab" aria-selected="true" data-tool="probe">站点连通性检测</button>
+    <button class="tl-item" type="button" role="tab" aria-selected="false" data-tool="dropckpt">删除未完成断点</button>
+    <button class="tl-item" type="button" role="tab" aria-selected="false" data-tool="multi">多省批量队列</button>
+    <button class="tl-item" type="button" role="tab" aria-selected="false" data-tool="monitor">定时增量监控</button>
+  </div>
+  <div class="tl-detail">
+    <h3 class="tl-title" id="tlTitle">站点连通性检测</h3>
+    <p class="tl-desc" id="tlDesc"></p>
+    <div class="tl-status hidden" id="tlStatus"></div>
+    <div class="tl-time hidden" id="tlTimeRow"><label for="tlDailyAt">每日执行时间</label><input class="ctl" id="tlDailyAt" type="time" value="09:00"></div>
+    <div class="tl-act">
+      <button class="btn-l2 btn-sm" id="tlBtn" type="button">开始检测</button>
+      <span class="hint">点右上角 ✕ 或空白处关闭</span>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- ===== 锚定浮层：帮助 ===== -->
+<div class="float help-float hidden" id="floatHelp" role="dialog" aria-label="帮助" tabindex="-1">
+  <div class="float-head"><span class="float-title">帮助</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="hp-item">
+    <div class="hp-t">三步流程</div>
+    <p class="hp-d">选地区与业务范围 → 点「开始采集」→ 软件自动导出 Excel 并弹出完成提示。</p>
+  </div>
+  <div class="hp-item">
+    <div class="hp-t">断点续采</div>
+    <p class="hp-d">中途停止或异常退出会保留断点，下次打开按原条件继续，已检机构不会重复请求。</p>
+  </div>
+  <div class="hp-item">
+    <div class="hp-t">文本清洗</div>
+    <p class="hp-d">可直接粘贴网页/Word/Excel 内容，保留表格与排版；只清理勾选的超链接、颜色、背景色与词库词条，结果可带格式复制。</p>
+  </div>
+  <div class="hp-item">
+    <div class="hp-t">导出与 Excel</div>
+    <p class="hp-d">文件写入 data\exports，共 10 列；备注与最后一次拨打时间为空列，直接在 Excel 里填写。</p>
+  </div>
+  <div class="hp-item">
+    <div class="hp-t">批量与监控</div>
+    <p class="hp-d">「采集工具 → 多省批量队列」可一次勾选多个省份顺序采集；「定时增量监控」可按设定时间每日自动采集，关闭软件即停止。数量口径差异可在右栏「数量口径说明」查看。</p>
+  </div>
+</div>
+
+<!-- ===== 模态：任务历史 ===== -->
+<div class="mask hidden" id="mHistory" role="dialog" aria-modal="true" aria-labelledby="hTitle" tabindex="-1">
+  <div class="modal modal-history">
+    <div class="mhead">
+      <h2 class="mtitle" id="hTitle">任务历史</h2>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="hist-bar">
+      <input class="ctl hist-search" id="histSearch" type="search" placeholder="搜索地区 / 状态 / 文件…" aria-label="搜索历史">
+      <select class="ctl hist-status" id="histStatus" aria-label="状态筛选">
+        <option value="">全部状态</option><option value="已完成">已完成</option><option value="已停止">已停止</option><option value="失败">失败</option>
+      </select>
+      <button class="tlink" id="btnClearHistory" type="button">清空历史</button>
+    </div>
+    <div class="htable">
+      <table class="tbl tbl-history">
+        <colgroup>
+          <col style="width:86px"><col style="width:84px"><col style="width:68px"><col style="width:138px">
+          <col style="width:58px"><col style="width:54px"><col style="width:50px"><col style="width:72px">
+          <col><col style="width:134px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>开始时间</th>
+            <th>采集站点</th>
+            <th>地区范围</th>
+            <th>业务范围</th>
+            <th class="num">已检</th>
+            <th class="num">命中</th>
+            <th class="num">异常</th>
+            <th>状态</th>
+            <th>导出文件</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="histBody">
+          <tr><td colspan="10"><div class="shint" style="padding:8px 2px">打开后加载最近 30 天记录…</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mfoot"><span id="histFootLeft">最近 30 天内共 0 条记录</span><span>导出文件保留在 data\exports</span></div>
+  </div>
+</div>
+
+<!-- ===== 模态：设置 ===== -->
+<div class="mask hidden" id="mSettings" role="dialog" aria-modal="true" aria-labelledby="sTitle" tabindex="-1">
+  <div class="modal modal-settings">
+    <div class="mhead mhead-l">
+      <div>
+        <h2 class="mtitle" id="sTitle">设置</h2>
+        <p class="msubtitle">管理存储、采集、提醒、诊断与更新</p>
+      </div>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="set-body">
+      <div class="set-tabs" role="tablist" aria-label="设置分类">
+        <div class="st-group">基础</div>
+        <button class="st-tab active" type="button" role="tab" aria-selected="true" data-stab="storage">存储位置</button>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="templates">站点模板</button>
+        <div class="st-group">采集</div>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="options">采集选项</button>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="envkw">检测关键词</button>
+        <div class="st-group">文本</div>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="text">文本处理</button>
+        <div class="st-group">系统</div>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="notify">完成提醒</button>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="diag">维护诊断</button>
+        <button class="st-tab" type="button" role="tab" aria-selected="false" data-stab="update">更新源</button>
+      </div>
+      <div class="set-panes">
+
+        <div class="st-pane active" data-spane="storage">
+          <h3 class="st-h">存储位置</h3>
+          <div class="st-field">
+            <label class="st-l" for="setDataDir">数据目录</label>
+            <div class="st-row">
+              <input class="ctl" id="setDataDir" type="text" readonly value="">
+              <button class="btn-l2" id="btnPickDir" type="button">更改目录</button>
+            </div>
+            <p class="st-note">默认在安装目录下的 data 文件夹，可更改；历史记录与导出文件保存在此</p>
+          </div>
+          <div class="st-field">
+            <span class="st-l">导出目录</span>
+            <div class="st-val"><span id="setExportDir">data\exports</span><span class="tag">自动</span></div>
+            <p class="st-note">采集完成后按「省份_业务范围_日期_时间.xlsx」自动写入，无需手动导出</p>
+          </div>
+        </div>
+
+        <div class="st-pane" data-spane="templates">
+          <h3 class="st-h">站点模板</h3>
+          <div class="tpl-view" id="tplView">
+            <div class="tpl-row">
+              <div class="tpl-main">
+                <div class="tpl-name">全国认证认可信息公共服务平台（cx.cnca.cn）</div>
+                <div class="tpl-fields">字段：企业名称 · 注册地址 · 联系人 · 联系方式 · 业务范围 · 证书编号 · 有效期</div>
+              </div>
+              <span class="tag ok">已启用</span>
+            </div>
+            <div class="tpl-foot">
+              <span class="shint">模板决定可采集的站点与字段</span>
+              <button class="btn-l2" id="btnNewTpl" type="button">提交新站点需求</button>
+            </div>
+          </div>
+          <form class="tpl-form hidden" id="tplForm" novalidate>
+            <div class="tf-2">
+              <label class="pf">
+                <span class="pf-l">站点名称</span>
+                <input class="ctl" id="tfName" type="text" placeholder="如：某省公共资源交易中心">
+              </label>
+              <label class="pf">
+                <span class="pf-l">网址</span>
+                <input class="ctl" type="text" placeholder="如：ggzy.example.gov.cn">
+              </label>
+            </div>
+            <label class="pf">
+              <span class="pf-l">需采集字段</span>
+              <input class="ctl" type="text" placeholder="如：企业名称、联系人、电话、资质证书">
+            </label>
+            <label class="pf">
+              <span class="pf-l">特殊要求</span>
+              <input class="ctl" type="text" placeholder="如：需要验证码、按地区筛选、分页 50 条">
+            </label>
+            <label class="pf">
+              <span class="pf-l">联系方式</span>
+              <input class="ctl" type="text" placeholder="便于确认字段口径的联系人 / 分机">
+            </label>
+            <div class="tpl-foot">
+              <button class="tlink" id="btnTplBack" type="button">返回列表</button>
+              <button class="btn-l1 btn-sm" type="submit">提交</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="st-pane" data-spane="options">
+          <h3 class="st-h">采集选项</h3>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">批量与监控</span>
+              <span class="sw-d">多省批量队列、定时增量监控；默认开启</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swBatch" checked aria-label="批量与监控"><span class="sw-ui"></span></label>
+          </div>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">去重与优先级</span>
+              <span class="sw-d">企业去重、号码去重与优先级排序；默认开启</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swDedup" checked aria-label="去重与优先级"><span class="sw-ui"></span></label>
+          </div>
+          <p class="st-note">关闭后在自动导出与结果表中跳过对应处理；优先级列只显示 高 / 中 / 低</p>
+        </div>
+
+        <div class="st-pane" data-spane="envkw">
+          <h3 class="st-h">环境检测关键词</h3>
+          <div class="st-field">
+            <label class="st-l" for="setEnvKw">关键词（每行一个；机构场所能力命中任一关键词即归为环境检测）</label>
+            <textarea class="ctl ta-env" id="setEnvKw" spellcheck="false" placeholder="每行一个关键词"></textarea>
+            <p class="st-note">默认含水质、废水、环境空气、废气、噪声、土壤、固废、辐射等精准词；只写宽泛词（如“空气”）容易误判，保存后对之后试采与采集生效</p>
+          </div>
+          <div class="st-row">
+            <button class="btn-l2" id="btnSaveEnvKw" type="button">保存关键词</button>
+            <button class="btn-l2" id="btnResetEnvKw" type="button">恢复默认关键词</button>
+            <span class="st-note" id="envKwCount" style="margin-left:auto"></span>
+          </div>
+        </div>
+
+        <div class="st-pane" data-spane="notify">
+          <h3 class="st-h">完成提醒</h3>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">完成提示音</span>
+              <span class="sw-d">采集完成、停止采集、清洗完成时播放叮咚提示音；默认关闭</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swSound" checked aria-label="提示音"><span class="sw-ui"></span></label>
+          </div>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">任务栏闪烁</span>
+              <span class="sw-d">采集完成时任务栏按钮闪烁；默认开启</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swFlash" checked aria-label="任务栏闪烁"><span class="sw-ui"></span></label>
+          </div>
+          <p class="st-note">采集完成时弹窗提示</p>
+        </div>
+
+        <div class="st-pane" data-spane="text">
+          <h3 class="st-h">文本处理自动化</h3>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">自动执行清洗</span>
+              <span class="sw-d">开启后「执行清洗」按钮隐藏，粘贴文字即自动清洗；默认关闭</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swAutoClean" aria-label="自动执行清洗"><span class="sw-ui"></span></label>
+          </div>
+          <div class="sw-row">
+            <div class="sw-txt">
+              <span class="sw-t">自动复制结果</span>
+              <span class="sw-d">开启后「复制结果」按钮隐藏，清洗完成自动复制到剪贴板；默认关闭</span>
+            </div>
+            <label class="sw"><input type="checkbox" id="swAutoCopy" aria-label="自动复制结果"><span class="sw-ui"></span></label>
+          </div>
+          <p class="st-note">自动复制仅在浏览器允许访问剪贴板时生效；若自动清洗与自动复制同时开启，粘贴后一步完成清洗与复制。</p>
+        </div>
+
+        <div class="st-pane" data-spane="diag">
+          <h3 class="st-h">维护诊断</h3>
+          <div class="st-field">
+            <div class="st-row">
+              <button class="btn-l2" id="btnDiag" type="button">导出诊断包</button>
+              <button class="btn-l2" id="btnCleanCache" type="button">清理缓存</button>
+            </div>
+            <p class="st-note">含日志、配置与失败摘要，不含 Cookie，手机号已打码</p>
+          </div>
+          <div class="st-field">
+            <span class="st-l">最近诊断包</span>
+            <div class="st-val"><span id="diagLastPath">暂无诊断包</span><span class="tag" id="diagLastTime">—</span></div>
+            <p class="st-note">遇到采集异常时导出，连同问题描述一起发给开发者</p>
+          </div>
+        </div>
+
+        <div class="st-pane" data-spane="update">
+          <h3 class="st-h">更新源（局域网自动更新）</h3>
+          <div class="st-field">
+            <label class="st-l" for="setUpdateUrl">更新服务器地址</label>
+            <div class="st-row">
+              <input class="ctl" id="setUpdateUrl" type="text" placeholder="如：http://192.168.1.10:8765">
+              <button class="btn-l2" id="btnSaveUpdateUrl" type="button">保存</button>
+            </div>
+            <p class="st-note">填写局域网内其他终端可访问的地址；程序启动会自动检查，也可在「关于」页手动检查。更新只替换 exe，data 目录保留。</p>
+          </div>
+          <div class="st-field">
+            <div class="st-row">
+              <button class="btn-l2" id="btnTestUpdate" type="button">立即检查更新</button>
+              <span class="st-note" id="updateTestResult" style="margin:0"></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：关于 ===== -->
+<div class="mask hidden" id="mAbout" role="dialog" aria-modal="true" aria-labelledby="aTitle" tabindex="-1">
+  <div class="modal modal-about" id="aTitle" tabindex="-1">
+    <div class="ab-top">
+      <span class="ab-code">KENDU / INTERNAL TOOL</span>
+      <span class="ab-live"><i></i>系统就绪</span>
+      <button class="ab-x" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <div class="ab-grid">
+      <div class="ab-plate">
+        <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
+        <div class="ab-name">肯度助手</div>
+        <div class="ab-ver">v1.0.0 <span class="ab-badge">正式版</span></div>
+        <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
+      </div>
+      <div class="ab-mods">
+        <div class="ab-mod"><span>01</span><b>数据采集</b><em>省级资质认定机构核验与导出</em></div>
+        <div class="ab-mod"><span>02</span><b>文本清洗</b><em>公告原文去噪与格式保留</em></div>
+        <div class="ab-mod"><span>03</span><b>话术提炼</b><em>常用电话话术分类与检索</em></div>
+      </div>
+    </div>
+    <div class="ab-foot">
+      <span>开发人员　陈逸飞</span>
+      <span>本机运行 · 数据不上传</span>
+      <button class="ab-btn" id="btnCheckUpdate" type="button">检查新版本</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：采集完成 ===== -->
+<div class="mask hidden" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="doneTitle" tabindex="-1">
+  <div class="modal modal-done">
+    <div class="done-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>
+    </div>
+    <h2 class="done-title" id="doneTitle">采集完成</h2>
+    <p class="done-txt" id="doneTxt">采集完成</p>
+    <div class="done-file" id="doneFile"></div>
+    <div class="done-act">
+      <button class="btn-l1 btn-sm" id="doneOpen" type="button">打开导出文件夹</button>
+    </div>
+  </div>
+</div>
+
+<!-- 窗口过小遮罩 -->
+<div class="too-small" id="tooSmall">
+  <div>窗口太小 · 请将窗口宽度调整到 1120px 以上</div>
+</div>
+
+<!-- ===== 模态：断点确认 ===== -->
+<div class="mask hidden" id="mConfirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" tabindex="-1">
+  <div class="modal" style="width:420px; padding:16px 20px;">
+    <h2 class="mtitle" id="confirmTitle">检测到未完成采集</h2>
+    <p class="done-txt" id="confirmTxt">已检 0/0</p>
+    <div class="done-act" style="justify-content:flex-end; gap:10px;">
+      <button class="tlink" type="button" data-close>取消</button>
+      <button class="btn-l2 btn-sm" id="btnCkptFresh" type="button">重新开始</button>
+      <button class="btn-l1 btn-sm" id="btnCkptContinue" type="button">续采</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：多省批量队列 ===== -->
+<div class="mask hidden" id="mMulti" role="dialog" aria-modal="true" aria-labelledby="multiTitle" tabindex="-1">
+  <div class="modal" style="width:560px; padding-bottom:16px;">
+    <div class="mhead">
+      <h2 class="mtitle" id="multiTitle">多省批量队列</h2>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div style="padding:0 16px;">
+      <p class="st-l">选择省份（按选择顺序逐省采集，每省单独导出一份 Excel）</p>
+      <div class="bizs" id="multiProvs"></div>
+      <p class="st-l" style="margin-top:14px;">业务范围</p>
+      <div class="bizs" id="multiCats"></div>
+      <div class="tpl-foot" style="margin-top:18px;">
+        <button class="tlink" type="button" data-close>取消</button>
+        <button class="btn-l1 btn-sm" id="btnMultiStart" type="button">开始采集</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：数量口径说明 ===== -->
+<div class="mask hidden" id="mScope" role="dialog" aria-modal="true" aria-labelledby="scopeTitle" tabindex="-1">
+  <div class="modal modal-scope">
+    <div class="mhead">
+      <h2 class="mtitle" id="scopeTitle">数量口径说明</h2>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="scope-body" id="scopeBody"></div>
+  </div>
+</div>
+
+<!-- ===== 模态：发现新版本 ===== -->
+<div class="mask hidden" id="mUpdate" role="dialog" aria-modal="true" aria-labelledby="upTitle" tabindex="-1">
+  <div class="modal modal-update">
+    <div class="mhead">
+      <h2 class="mtitle" id="upTitle">发现新版本</h2>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="update-body">
+      <div class="update-ver"><span id="upCur">当前 v1.0.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <p class="update-notes" id="upNotes"></p>
+      <div class="update-status hidden" id="upStatus"></div>
+      <div class="update-act">
+        <button class="tlink" type="button" data-close>稍后再说</button>
+        <button class="btn-l1 btn-sm" id="btnApplyUpdate" type="button">立即更新并重启</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：清洗项目 ===== -->
+<div class="mask hidden" id="mCleanOpts" role="dialog" aria-modal="true" aria-labelledby="coTitle" tabindex="-1">
+  <div class="modal modal-cleanopts">
+    <div class="mhead">
+      <h2 class="mtitle" id="coTitle">清洗项目</h2>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="co-body">
+      <p class="co-note">勾选需要清理的项目，改动即时生效；未勾选「格式整理」时，原有表格与排版完整保留。</p>
+      <div class="co-grid" id="cleanOpts">
+        <label class="cchip"><input type="checkbox" data-opt="link" checked><span>超链接</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="color" checked><span>字体颜色</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="bg" checked><span>背景色/高亮</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="words" checked><span>过滤词库</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="pdf"><span>格式整理（PDF/软换行）</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="deco"><span>加粗/斜体/下划线</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="font"><span>字号/字体</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="list"><span>列表编号</span></label>
+        <label class="cchip"><input type="checkbox" data-opt="blank"><span>多余空行</span></label>
+      </div>
+      <div class="co-foot">
+        <button class="tlink" id="btnResetCleanOpts" type="button">恢复默认</button>
+        <button class="btn-l1 btn-sm" type="button" data-close>完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：话术分类管理 ===== -->
+<div class="mask hidden" id="mScCats" role="dialog" aria-modal="true" aria-labelledby="scCatTitle" tabindex="-1">
+  <div class="modal modal-scat">
+    <div class="mhead mhead-l">
+      <div><h2 class="mtitle" id="scCatTitle">管理话术分类</h2><p class="msubtitle">自定义分类标签，删除分类不影响已有话术</p></div>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="co-body">
+      <div class="word-add-row"><input class="ctl" id="scCatNewInput" type="text" maxlength="20" placeholder="输入新分类名称"><button class="btn-l2" id="btnScCatAdd" type="button">添加</button></div>
+      <div class="wchips" id="scCatManageList"></div>
+      <div class="co-foot"><span class="shint">分类保存在本机</span><button class="btn-l1 btn-sm" type="button" data-close>完成</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 模态：密码条目 ===== -->
+<div class="mask hidden" id="mVault" role="dialog" aria-modal="true" aria-labelledby="vaultTitle" tabindex="-1">
+  <div class="modal modal-vault">
+    <div class="mhead mhead-l">
+      <div><h2 class="mtitle" id="vaultTitle">新增密码记录</h2><p class="msubtitle">仅保存在本机，不上传</p></div>
+      <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="co-body">
+      <label class="pf"><span class="pf-l">网站名称</span><input class="ctl" id="vaultInSite" type="text" maxlength="120" placeholder="如：全国认证认可信息公共服务平台"></label>
+      <label class="pf"><span class="pf-l">网址</span><input class="ctl" id="vaultInUrl" type="text" maxlength="300" placeholder="https://..."></label>
+      <div class="tf-2">
+        <label class="pf"><span class="pf-l">账号</span><input class="ctl" id="vaultInUser" type="text" maxlength="160"></label>
+        <label class="pf"><span class="pf-l">密码</span><input class="ctl" id="vaultInPass" type="text" maxlength="200"></label>
+      </div>
+      <label class="pf"><span class="pf-l">备注</span><input class="ctl" id="vaultInNote" type="text" maxlength="500"></label>
+      <div class="co-foot"><button class="tlink" type="button" data-close>取消</button><button class="btn-l1 btn-sm" id="btnVaultSave" type="button">保存</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/assets/app7.js"></script>
+</body>
+</html>

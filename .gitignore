@@ -1,0 +1,19 @@
+# 用户数据与构建产物
+data/
+dist/
+build/
+__pycache__/
+*.pyc
+*.spec.bak
+*.png
+*.ico
+*.miora
+*.tmp
+_*.py
+配色方案*.png
+新Logo预览.png
+界面区块编号参考.html
+测试报告*
+# 打包产物（发布时走 GitHub Releases）
+*.exe
+!release/kdzs_setup.exe

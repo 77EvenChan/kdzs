@@ -18,3 +18,5 @@ _*.py
 # 打包产物（发布时走 GitHub Releases）
 *.exe
 !release/kdzs.exe
+
+桌面文件清单_*.txt

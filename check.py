@@ -36,6 +36,7 @@ def compile_all():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-tests", action="store_true", help="跳过 Playwright 全量回归")
+    ap.add_argument("--boundary", action="store_true", help="追加执行边界测试套件")
     args = ap.parse_args()
     t0 = time.time()
     compile_all()
@@ -71,6 +72,8 @@ def main():
         if r.returncode:
             raise SystemExit("[check] FAILED: 全量回归测试 (exit %d)" % r.returncode)
         print("[check] OK: 全量回归测试", flush=True)
+    if args.boundary:
+        run([PY, os.path.join(HERE, "tests_boundary.py")], "边界测试套件")
     print("[check] 全部通过，耗时 %.1fs" % (time.time() - t0), flush=True)
 
 

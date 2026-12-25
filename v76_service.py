@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.7"
+VERSION = "v1.0.8"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -793,8 +793,11 @@ class Service76(object):
             st = dict(self.settings)
             dd_changed = False
             if "data_dir" in payload and payload.get("data_dir") is not None:
-                new_dd = _public_dir(str(payload.get("data_dir")).strip())
-                if new_dd and new_dd != st.get("data_dir"):
+                raw_dd = str(payload.get("data_dir") or "").strip()
+                if not raw_dd:
+                    return {"ok": False, "error": "数据目录不能为空"}
+                new_dd = _public_dir(raw_dd)
+                if new_dd != st.get("data_dir"):
                     if not _writable_dir(new_dd):
                         return {"ok": False, "error": "目录不可写：%s" % new_dd}
                     st["data_dir"] = new_dd
@@ -805,7 +808,10 @@ class Service76(object):
                     st[k] = bool(payload[k])
             if "workers" in payload:
                 try:
-                    st["workers"] = max(1, min(32, int(float(payload["workers"]))))
+                    fv = float(payload["workers"])
+                    if not fv.is_integer():
+                        return {"ok": False, "error": "并发线程需为 1-32 的整数"}
+                    st["workers"] = max(1, min(32, int(fv)))
                 except Exception:
                     return {"ok": False, "error": "并发线程需为 1-32 的整数"}
             if "interval" in payload:
@@ -815,7 +821,10 @@ class Service76(object):
                     return {"ok": False, "error": "请求间隔需为 0-10 的数字"}
             if "retry" in payload:
                 try:
-                    st["retry"] = max(0, min(10, int(float(payload["retry"]))))
+                    fv = float(payload["retry"])
+                    if not fv.is_integer():
+                        return {"ok": False, "error": "失败重试需为 0-10 的整数"}
+                    st["retry"] = max(0, min(10, int(fv)))
                 except Exception:
                     return {"ok": False, "error": "失败重试需为 0-10 的整数"}
             if "env_keywords" in payload:

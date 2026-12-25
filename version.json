@@ -1,6 +1,6 @@
 {
-  "version": "v1.0.7",
-  "notes": "密码操作精简为编辑+二次点击图标删除、表格居中、深色模式补齐、移除提交站点需求按钮",
+  "version": "v1.0.8",
+  "notes": "边界测试修复：拒绝非整数线程/重试与空数据目录；新增 72 项边界测试套件",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -11,8 +11,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "99377e2fa2fa688e17392661ef021dffecc35fa81bd79cc153aab36c39fca2aa",
-  "size": 44049023,
+  "sha256": "658640584fde0450d040596ada7258a53b6251fa23a76cdbe3d1529269413bc8",
+  "size": 44048481,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 20:05:46"
+  "published_at": "2026-12-25 20:17:29"
 }

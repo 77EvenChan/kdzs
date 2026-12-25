@@ -2632,24 +2632,29 @@ class Service76(object):
             if not current.lower().endswith(".exe"):
                 return {"ok": False, "error": "当前不是独立 exe 运行，无法自动替换"}
             q = lambda s: str(s).replace("'", "''")
+            log_path = os.path.join(out_dir, "updater.log")
             ps = (
-                "$p=%d\r\n$src='%s'\r\n$dst='%s'\r\n"
+                "$ErrorActionPreference='Stop'\r\n$log='%s'\r\n"
+                "function W($m){Add-Content -LiteralPath $log -Value ((Get-Date).ToString('HH:mm:ss')+' '+$m)}\r\n"
+                "W 'updater start'\r\n$p=%d\r\n$src='%s'\r\n$dst='%s'\r\n"
                 "for($i=0;$i -lt 120;$i++){try{$h=[System.Diagnostics.Process]::GetProcessById($p);"
                 "$h.WaitForExit(250)|Out-Null;if($h.HasExited){break}}catch{break}}\r\n"
+                "W 'old process exited'\r\n"
                 "for($i=0;$i -lt 12;$i++){try{Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop;"
-                "Start-Process -FilePath $dst -WorkingDirectory (Split-Path -Parent $dst);break}"
-                "catch{Start-Sleep -Milliseconds 600}}\r\n"
-            ) % (os.getpid(), q(full), q(current))
+                "Start-Process -FilePath $dst -WorkingDirectory (Split-Path -Parent $dst);"
+                "W 'copied and relaunched';break}catch{W ('retry '+$i+': '+$_.Exception.Message);Start-Sleep -Milliseconds 600}}\r\n"
+            ) % (q(log_path), os.getpid(), q(full), q(current))
             ps_path = os.path.join(out_dir, "kdzs_updater.ps1")
             with open(ps_path, "w", encoding="utf-8-sig") as f:
                 f.write(ps)
             flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED | NEW_GROUP | NO_WINDOW
-            subprocess.Popen(
+            up = subprocess.Popen(
                 ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
                  "-ExecutionPolicy", "Bypass", "-File", ps_path],
                 cwd=out_dir, creationflags=flags, close_fds=True,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
+            self._log("自更新进程已启动 pid=%s" % up.pid)
         except Exception as e:
             return {"ok": False, "error": "启动自更新失败：%s" % str(e)[:160]}
 

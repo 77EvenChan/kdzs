@@ -2647,9 +2647,9 @@ class Service76(object):
             ps_path = os.path.join(out_dir, "kdzs_updater.ps1")
             with open(ps_path, "w", encoding="utf-8-sig") as f:
                 f.write(ps)
-            flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED | NEW_GROUP | NO_WINDOW
+            flags = 0x08000000  # CREATE_NO_WINDOW：无控制台闪窗，且能稳定执行脚本
             up = subprocess.Popen(
-                ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+                ["powershell", "-NoProfile", "-NonInteractive",
                  "-ExecutionPolicy", "Bypass", "-File", ps_path],
                 cwd=out_dir, creationflags=flags, close_fds=True,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

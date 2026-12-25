@@ -404,6 +404,8 @@ def test_units():
           "powershell" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
           "def apply_update")[1].split("def ")[0] and
           '"-File"' in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
+          "def apply_update")[1].split("def ")[0] and
+          "flags = 0x08000000" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
           "def apply_update")[1].split("def ")[0])
     idx_html = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
     css = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()

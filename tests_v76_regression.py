@@ -402,6 +402,8 @@ def test_units():
     vj = json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8"))
     check("unit.eng.单exe自更新", vj.get("url", "").endswith("/release/kdzs.exe") and
           "powershell" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
+          "def apply_update")[1].split("def ")[0] and
+          "-EncodedCommand" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
           "def apply_update")[1].split("def ")[0])
     idx_html = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
     css = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()

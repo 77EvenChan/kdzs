@@ -403,7 +403,7 @@ def test_units():
     check("unit.eng.单exe自更新", vj.get("url", "").endswith("/release/kdzs.exe") and
           "powershell" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
           "def apply_update")[1].split("def ")[0] and
-          "-EncodedCommand" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
+          '"-File"' in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split(
           "def apply_update")[1].split("def ")[0])
     idx_html = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
     css = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()

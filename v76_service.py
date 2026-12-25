@@ -2633,18 +2633,20 @@ class Service76(object):
                 return {"ok": False, "error": "当前不是独立 exe 运行，无法自动替换"}
             q = lambda s: str(s).replace("'", "''")
             ps = (
-                "$p=%d;$src='%s';$dst='%s';"
+                "$p=%d\r\n$src='%s'\r\n$dst='%s'\r\n"
                 "for($i=0;$i -lt 120;$i++){try{$h=[System.Diagnostics.Process]::GetProcessById($p);"
-                "$h.WaitForExit(250)|Out-Null;if($h.HasExited){break}}catch{break}};"
+                "$h.WaitForExit(250)|Out-Null;if($h.HasExited){break}}catch{break}}\r\n"
                 "for($i=0;$i -lt 12;$i++){try{Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop;"
                 "Start-Process -FilePath $dst -WorkingDirectory (Split-Path -Parent $dst);break}"
-                "catch{Start-Sleep -Milliseconds 600}}"
+                "catch{Start-Sleep -Milliseconds 600}}\r\n"
             ) % (os.getpid(), q(full), q(current))
-            enc = base64.b64encode(ps.encode("utf-16-le")).decode("ascii")
+            ps_path = os.path.join(out_dir, "kdzs_updater.ps1")
+            with open(ps_path, "w", encoding="utf-8-sig") as f:
+                f.write(ps)
             flags = 0x00000008 | 0x00000200 | 0x08000000  # DETACHED | NEW_GROUP | NO_WINDOW
             subprocess.Popen(
                 ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
-                 "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc],
+                 "-ExecutionPolicy", "Bypass", "-File", ps_path],
                 cwd=out_dir, creationflags=flags, close_fds=True,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )

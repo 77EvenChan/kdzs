@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.5 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.6 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -1727,7 +1727,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.5');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.6');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -2206,7 +2206,7 @@
     $('#btnRunClean').classList.toggle('hidden', !!prefs.autoClean);
     $('#btnCopyClean').classList.toggle('hidden', !!prefs.autoCopy);
     if (prefs.autoClean && !(cleanInput.textContent || '').trim()) {
-      cleanStats.textContent = '粘贴文字后自动执行清洗';
+      cleanStats.textContent = '粘贴后自动清洗';
     }
   }
 
@@ -2251,7 +2251,7 @@
     cleanInput.innerHTML = '';
     cleanOutput.innerHTML = '';
     lastCleanStats = null;
-    cleanStats.textContent = '粘贴原文后点击「执行清洗」';
+    cleanStats.textContent = '粘贴原文后执行清洗';
     $('#cleanStatDetail').innerHTML = '<p class="shint">执行清洗后在此显示各项处理统计</p>';
     cleanInput.focus();
     saveCleanState();
@@ -2344,7 +2344,7 @@
     cleanInput.innerHTML = '';
     cleanOutput.innerHTML = '';
     lastCleanStats = null;
-    cleanStats.textContent = '粘贴原文后点击「执行清洗」';
+    cleanStats.textContent = '粘贴原文后执行清洗';
     $('#cleanStatDetail').innerHTML = '<p class="shint">执行清洗后在此显示各项处理统计</p>';
     renderWords();
   })();
@@ -2446,7 +2446,7 @@
             '<span class="t">' + esc(x.title || '') + '</span>' +
             '<span class="m">' + esc(x.category || '话术') + ' · ' + esc(htmlText(x.content).slice(0, 34)) + '</span></button>';
         }).join('')
-      : '<p class="shint">' + (scripts.length ? '暂无匹配话术' : '暂无话术，点右上角「＋ 新建」记录自己的话术') + '</p>';
+      : '<p class="shint">' + (scripts.length ? '暂无匹配话术' : '无话术 · 点「＋ 新建」') + '</p>';
   }
   function renderScriptView() {
     var s = scFind(curScriptId);
@@ -2488,7 +2488,7 @@
     renderScriptList();
   });
   $('#btnExportScripts').addEventListener('click', function () {
-    if (!scripts.length) { toast('暂无话术可导出'); return; }
+    if (!scripts.length) { toast('无话术可导出'); return; }
     var blob = new Blob([JSON.stringify({ app: '肯度助手', type: 'scripts', exported_at: new Date().toISOString(), items: scripts }, null, 2)],
       { type: 'application/json;charset=utf-8' });
     var a = document.createElement('a');
@@ -2646,7 +2646,7 @@
   });
 
   /* ================= 12.5 密码管理 ================= */
-  var vaultItems = [], vaultShowAll = false, vaultEditId = null, vaultDelArm = null, vaultDelTimer = null;
+  var vaultItems = [], vaultShowAll = false, vaultShown = {}, vaultEditId = null;
   function loadVault() {
     apiGet('/vault').then(function (r) {
       vaultItems = (r && r.items) || [];
@@ -2660,16 +2660,18 @@
     });
     $('#vaultCount').textContent = list.length + ' 条';
     $('#vaultStatTotal').textContent = String(vaultItems.length);
-    $('#vaultStatShown').textContent = vaultShowAll ? '显示' : '隐藏';
+    var shownN = Object.keys(vaultShown).filter(function (k) { return vaultShown[k]; }).length;
+    $('#vaultStatShown').textContent = vaultShowAll ? '全部显示' : (shownN ? '部分显示' : '隐藏');
     var body = $('#vaultBody');
     body.innerHTML = list.length ? list.map(function (x, i) {
-      var pwd = vaultShowAll ? esc(x.password || '') : '••••••';
+      var shown = vaultShowAll || !!vaultShown[x.id];
+      var pwd = shown ? esc(x.password || '') : '••••••';
       return '<tr>' +
         '<td class="c-no">' + (i + 1) + '</td>' +
         '<td class="ent" title="' + esc(x.site) + '">' + esc(x.site) + '</td>' +
         '<td class="ct" title="' + esc(x.url) + '">' + esc(x.url || '—') + '</td>' +
         '<td class="ct" title="' + esc(x.username) + '">' + esc(x.username || '—') + '</td>' +
-        '<td class="vault-pwd" data-show="' + (vaultShowAll ? 1 : 0) + '" data-vact="toggle" data-id="' + x.id + '" title="点击切换显示">' + pwd + '</td>' +
+        '<td class="vault-pwd" data-show="' + (shown ? 1 : 0) + '" data-vact="toggle" data-id="' + x.id + '" title="点击切换显示">' + pwd + '</td>' +
         '<td class="ct" title="' + esc(x.note) + '">' + esc(x.note || '—') + '</td>' +
         '<td class="ops">' +
         '<button class="tlink" type="button" data-vact="copyuser" data-id="' + x.id + '" title="复制账号">账号</button>' +
@@ -2677,7 +2679,7 @@
         '<button class="tlink" type="button" data-vact="edit" data-id="' + x.id + '">编辑</button>' +
         '<button class="tlink" type="button" data-vact="del" data-id="' + x.id + '">删除</button>' +
         '</td></tr>';
-    }).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="es-t">暂无密码记录</div><div class="es-s">点右上角「＋ 新增」保存常用网站账号与密码</div></div></td></tr>';
+    }).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="es-t">无记录</div><div class="es-s">点「＋ 新增」添加</div></div></td></tr>';
   }
   function findVault(id) {
     for (var i = 0; i < vaultItems.length; i++) {
@@ -2717,12 +2719,12 @@
     }).catch(function (e) { toast('保存失败：' + e.message); });
   });
   $('#vaultSearch').addEventListener('input', renderVault);
-  $('#btnVaultShowAll').addEventListener('click', function () { vaultShowAll = !vaultShowAll; renderVault(); });
+  $('#btnVaultShowAll').addEventListener('click', function () { vaultShowAll = !vaultShowAll; vaultShown = {}; renderVault(); });
   $('#vaultBody').addEventListener('click', function (e) {
     var el = e.target.closest('[data-vact]');
     if (!el) return;
     var id = el.dataset.id, act = el.dataset.vact, item = findVault(id);
-    if (act === 'toggle') { vaultShowAll = !vaultShowAll; renderVault(); return; }
+    if (act === 'toggle') { vaultShown[id] = !vaultShowAll && !vaultShown[id]; renderVault(); return; }
     if (!item) return;
     if (act === 'copyuser') {
       copyText(item.username || '').then(function () { toast('已复制账号'); });
@@ -2946,7 +2948,7 @@
     cleanInput.innerHTML = '';
     cleanOutput.innerHTML = '';
     lastCleanStats = null;
-    cleanStats.textContent = '粘贴原文后点击「执行清洗」';
+    cleanStats.textContent = '粘贴原文后执行清洗';
     $('#cleanStatDetail').innerHTML = '<p class="shint">执行清洗后在此显示各项处理统计</p>';
   }
 

@@ -44,15 +44,23 @@ def _show_window(hwnd):
         pass
 
 
-def start_tray(proc, ico_path, stop_event=None, on_exit=None):
+def start_tray(proc, ico_path, stop_event=None, on_exit=None, on_show=None):
     """在后台线程启动托盘图标；不可用时静默跳过，不影响主程序。"""
     if not HAS_WIN32 or not os.path.isfile(ico_path):
         return
-    threading.Thread(target=_tray_loop, args=(proc, ico_path, stop_event, on_exit),
+    threading.Thread(target=_tray_loop, args=(proc, ico_path, stop_event, on_exit, on_show),
                      name="kendu-tray", daemon=True).start()
 
 
-def _tray_loop(proc, ico_path, stop_event, on_exit):
+def _tray_loop(proc, ico_path, stop_event, on_exit, on_show):
+    def show():
+        if callable(on_show):
+            on_show()
+            return
+        if proc is not None:
+            wh = _find_window(proc.pid)
+            if wh:
+                _show_window(wh)
     hwnd = None
     nid = None
     wait = threading.Event()
@@ -67,9 +75,7 @@ def _tray_loop(proc, ico_path, stop_event, on_exit):
             if not nid_box:
                 return 0
             if lparam == win32con.WM_LBUTTONDBLCLK:
-                wh = _find_window(proc.pid)
-                if wh:
-                    _show_window(wh)
+                show()
             elif lparam == win32con.WM_RBUTTONUP:
                 menu = win32gui.CreatePopupMenu()
                 win32gui.AppendMenu(menu, win32con.MF_STRING, 1, "显示窗口")
@@ -82,9 +88,7 @@ def _tray_loop(proc, ico_path, stop_event, on_exit):
                 cmd = win32gui.TrackPopupMenu(menu, win32con.TPM_RETURNCMD, x, y, 0, h, None)
                 win32gui.DestroyMenu(menu)
                 if cmd == 1:
-                    wh = _find_window(proc.pid)
-                    if wh:
-                        _show_window(wh)
+                    show()
                 elif cmd == 2:
                     try:
                         win32gui.Shell_NotifyIcon(win32gui.NIM_DELETE, nid_box[0])
@@ -94,7 +98,8 @@ def _tray_loop(proc, ico_path, stop_event, on_exit):
                         on_exit()
                     else:
                         try:
-                            proc.terminate()
+                            if proc is not None:
+                                proc.terminate()
                         except Exception:
                             pass
                     os._exit(0)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.5 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.0.6 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
@@ -30,7 +30,7 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.0.5"
+VERSION = "v1.0.6"
 MIN_WIN_W = 1020
 MIN_WIN_H = 680
 STARTUP_LOG = os.path.join(tempfile.gettempdir(), "kdzs_startup.log")
@@ -1274,7 +1274,33 @@ def _enforce_min_window(proc, stop_event):
         pass
 
 
+def _show_app_window(proc):
+    """唤出已存在的 Edge 应用窗口。"""
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        found = []
+
+        def cb(hwnd, _lparam):
+            pid = ctypes.c_ulong()
+            u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == proc.pid and u32.IsWindowVisible(hwnd):
+                found.append(hwnd)
+            return True
+
+        u32.EnumWindows(EnumProc(cb), 0)
+        for hwnd in found:
+            u32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            u32.SetForegroundWindow(hwnd)
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def launch_desktop():
+    """本地服务 + 单窗口常驻托盘：关窗只收起窗口，右键退出才结束进程。"""
     global BROWSER_PROC, HTTP_SERVER
     boot_log("launch_desktop start")
     from werkzeug.serving import make_server
@@ -1295,77 +1321,100 @@ def launch_desktop():
         except Exception:
             pass
         raise SystemExit(str(e))
-    wx, wy, ww, wh = _work_area()
-    # 按系统 DPI 换算为逻辑像素，并按显示器工作区自适应窗口尺寸：
-    # 大屏默认约 1580x900~1000（不再是笔记本尺寸），小屏自动收缩避免超出屏幕。
-    try:
-        import ctypes
-        dpi = int(ctypes.windll.user32.GetDpiForSystem() or 96)
-    except Exception:
-        dpi = 96
-    scale = max(1.0, dpi / 96.0)
-    ww_dip = int(round(ww / scale))
-    wh_dip = int(round(wh / scale))
-    avail_w = max(MIN_WIN_W, ww_dip - 32)
-    avail_h = max(MIN_WIN_H, wh_dip - 72)
-    win_w = int(min(avail_w, max(1320, min(1580, ww_dip * 0.86))))
-    win_h = int(min(avail_h, max(820, min(1000, wh_dip * 0.86))))
-    # 记忆上次关闭时的窗口尺寸（首次打开使用自适应默认值，始终不低于最小尺寸）
-    try:
-        import v76_service
-        ws = (v76_service.get_service().get_ui_state().get("state") or {}).get("win_size")
-        if isinstance(ws, list) and len(ws) == 2:
-            w0, h0 = int(ws[0]), int(ws[1])
-            if w0 >= MIN_WIN_W and h0 >= MIN_WIN_H:
-                win_w = max(MIN_WIN_W, min(avail_w, w0))
-                win_h = max(MIN_WIN_H, min(avail_h, h0))
-    except Exception:
-        pass
-    px = wx + max(0, (ww - int(round(win_w * scale))) // 2)
-    py = wy + max(0, (wh - int(round(win_h * scale))) // 2)
-    profile = tempfile.mkdtemp(prefix="kendu_ui_")
-    args = [
-        browser, "--app=" + url, "--user-data-dir=" + profile,
-        "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-        "--disable-background-networking", "--disable-sync",
-        "--high-dpi-support=1", "--force-color-profile=srgb",
-        "--window-size=%d,%d" % (win_w, win_h),
-        "--window-position=%d,%d" % (px, py),
-        "--lang=zh-CN",
-    ]
-    if abs(scale - 1.0) > 0.01:
-        args.insert(1, "--force-device-scale-factor=%s" % ("%.2f" % scale).rstrip("0").rstrip("."))
-    # 预热服务与首屏资源，避免窗口出现后先显示 127.0.0.1 白页再跳变到程序界面
-    try:
-        import v76_service
-        v76_service.get_service()
-        with app.test_client() as _c:
-            _c.get("/")
-            _c.get("/assets/app7.css")
-            _c.get("/assets/logo-app.svg")
-    except Exception:
-        pass
-    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    BROWSER_PROC = proc
-    boot_log("window launched pid=%d size=%dx%d" % (proc.pid, win_w, win_h))
     ico_path = resource_path("app_icon.ico")
     tray_stop = threading.Event()
-    threading.Thread(target=_set_window_icon, args=(proc, ico_path), daemon=True).start()
-    threading.Thread(target=_enforce_min_window, args=(proc, tray_stop), daemon=True).start()
+    win_stop = threading.Event()
+    proc_box = [None]
+    profile_box = [None]
+
+    def open_window():
+        global BROWSER_PROC
+        if proc_box[0] is not None and proc_box[0].poll() is None:
+            if _show_app_window(proc_box[0]):
+                return
+        import v76_service
+        wx, wy, ww, wh = _work_area()
+        try:
+            import ctypes
+            dpi = int(ctypes.windll.user32.GetDpiForSystem() or 96)
+        except Exception:
+            dpi = 96
+        scale = max(1.0, dpi / 96.0)
+        ww_dip, wh_dip = int(round(ww / scale)), int(round(wh / scale))
+        avail_w = max(MIN_WIN_W, ww_dip - 32)
+        avail_h = max(MIN_WIN_H, wh_dip - 72)
+        win_w = int(min(avail_w, max(MIN_WIN_W, min(1240, ww_dip * 0.78))))
+        win_h = int(min(avail_h, max(MIN_WIN_H, min(820, wh_dip * 0.80))))
+        try:
+            ws = (v76_service.get_service().get_ui_state().get("state") or {}).get("win_size")
+            if isinstance(ws, list) and len(ws) == 2:
+                w0, h0 = int(ws[0]), int(ws[1])
+                if w0 >= MIN_WIN_W and h0 >= MIN_WIN_H:
+                    win_w = max(MIN_WIN_W, min(avail_w, w0))
+                    win_h = max(MIN_WIN_H, min(avail_h, h0))
+        except Exception:
+            pass
+        px = wx + max(0, (ww - int(round(win_w * scale))) // 2)
+        py = wy + max(0, (wh - int(round(win_h * scale))) // 2)
+        profile = tempfile.mkdtemp(prefix="kendu_ui_")
+        profile_box[0] = profile
+        args = [
+            browser, "--app=" + url, "--user-data-dir=" + profile,
+            "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+            "--disable-background-networking", "--disable-sync",
+            "--high-dpi-support=1", "--force-color-profile=srgb",
+            "--window-size=%d,%d" % (win_w, win_h),
+            "--window-position=%d,%d" % (px, py),
+            "--lang=zh-CN",
+        ]
+        if abs(scale - 1.0) > 0.01:
+            args.insert(1, "--force-device-scale-factor=%s" % ("%.2f" % scale).rstrip("0").rstrip("."))
+        try:
+            v76_service.get_service()
+            with app.test_client() as _c:
+                _c.get("/")
+                _c.get("/assets/app7.css")
+                _c.get("/assets/logo-app.svg")
+        except Exception:
+            pass
+        proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        proc_box[0] = proc
+        BROWSER_PROC = proc
+        win_stop.clear()
+        boot_log("window launched pid=%d size=%dx%d" % (proc.pid, win_w, win_h))
+        threading.Thread(target=_set_window_icon, args=(proc, ico_path), daemon=True).start()
+        threading.Thread(target=_enforce_min_window, args=(proc, win_stop), daemon=True).start()
+
+    def quit_app():
+        tray_stop.set()
+        win_stop.set()
+        _shutdown_desktop(proc_box[0], server)
+        if profile_box[0]:
+            shutil.rmtree(profile_box[0], ignore_errors=True)
+
     try:
         import tray
-        tray.start_tray(proc, ico_path, tray_stop,
-                        on_exit=lambda: _shutdown_desktop(proc, server))
+        tray.start_tray(None, ico_path, tray_stop, on_exit=quit_app, on_show=open_window)
     except Exception:
         pass
+    open_window()
     try:
-        proc.wait()
+        while not tray_stop.is_set():
+            p = proc_box[0]
+            if p is not None and p.poll() is not None:
+                boot_log("window closed -> stay in tray")
+                win_stop.set()
+                proc_box[0] = None
+                BROWSER_PROC = None
+                if profile_box[0]:
+                    shutil.rmtree(profile_box[0], ignore_errors=True)
+                    profile_box[0] = None
+                continue
+            tray_stop.wait(0.3)
     except KeyboardInterrupt:
         pass
     finally:
-        tray_stop.set()
-        _shutdown_desktop(proc, server)
-        shutil.rmtree(profile, ignore_errors=True)
+        quit_app()
 
 
 def run_selftest(out_dir, max_count=2):

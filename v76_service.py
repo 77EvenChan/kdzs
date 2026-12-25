@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.5"
+VERSION = "v1.0.6"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -111,23 +111,27 @@ def _writable_dir(path):
 
 
 def default_data_dir():
-    cand = os.path.join(_program_dir(), "data")
-    # 品牌更名后从旧安装目录一次性迁移用户数据（话术/历史/词库/设置）
-    old_data = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
-                            "Programs", "肯度网-工作助手", "data")
-    if not os.path.isdir(cand) and os.path.isdir(old_data):
+    """默认数据目录固定在用户目录，与 exe 所在位置解耦；移动 exe / 桌面快捷方式均不影响。"""
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    cand = os.path.join(base, APP_NAME, "data")
+    # 旧版数据位于 exe 同级 data 或旧安装目录，首次启动一次性迁移
+    legacies = [
+        os.path.join(_program_dir(), "data"),
+        os.path.join(base, "Programs", "肯度网-工作助手", "data"),
+        os.path.join(base, "肯度网工作助手", "data"),
+    ]
+    migrated = os.path.isfile(os.path.join(cand, "settings.json"))
+    for old in legacies:
+        if migrated or os.path.abspath(old) == os.path.abspath(cand) or not os.path.isdir(old):
+            continue
         try:
             os.makedirs(os.path.dirname(cand), exist_ok=True)
-            shutil.move(old_data, cand)
+            shutil.copytree(old, cand, dirs_exist_ok=True)
         except Exception:
-            try:
-                shutil.copytree(old_data, cand)
-            except Exception:
-                pass
+            pass
     if _writable_dir(cand):
         return cand
-    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    fb = os.path.join(base, "肯度网工作助手", "data")
+    fb = os.path.join(_program_dir(), "data")
     _writable_dir(fb)
     return fb
 

@@ -1,6 +1,6 @@
 {
-  "version": "v1.0.5",
-  "notes": "设置页标题居中去蓝竖条；Gitee 主推送+分片下载、GitHub/jsDelivr 与局域网备用多线更新",
+  "version": "v1.0.6",
+  "notes": "exe位置解耦与无临时文件夹、密码表格与按钮修复、精简开关与窗口尺寸、关窗最小化到托盘、模块分组与文案精简",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -11,8 +11,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "c85dd9357652d21b8493c2962fb63dba4455230a02ed7a7ba9743b7e74329965",
-  "size": 44047226,
+  "sha256": "b346712b0eaef83adc2bad0540c186ee1a551e359443304c400015c417b56e3c",
+  "size": 44046996,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 18:53:34"
+  "published_at": "2026-12-25 19:21:53"
 }

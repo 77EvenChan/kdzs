@@ -35,6 +35,7 @@
     <!-- ===== 左栏 168px ===== -->
     <aside class="rail" aria-label="工作模块">
       <div class="rail-title">工作模块</div>
+      <div class="rail-group">采集与处理</div>
       <button class="rail-item active" type="button" data-module="collect" aria-current="true">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 3h11.2L9.4 8v5.2L6.6 11.6V8L2.4 3Z"/></svg>
         <span>数据采集</span>
@@ -43,6 +44,8 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 2.6l4 4"/><path d="M11.3 4.5 6.2 9.6l-.7 1.7 1.7-.7 5.1-5.1"/><path d="M5.5 11.3 3 13.4"/></svg>
         <span>文本清洗</span>
       </button>
+      <div class="rail-sep"></div>
+      <div class="rail-group">效率工具</div>
       <button class="rail-item" type="button" data-module="scripts">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.2h10v8.2H6.6L3.6 13.8v-2.4H3z"/><path d="M5.6 6.2h4.8M5.6 8.6h3.2"/></svg>
         <span>话术提炼</span>
@@ -55,6 +58,8 @@
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="4" width="12.4" height="8" rx="1.4"/><path d="M4.4 6.6h.01M7 6.6h.01M9.6 6.6h.01M12.2 6.6h.01M4.4 9h.01M11.6 9h.01M5.6 9h4.8"/></svg>
         <span>快捷键库</span>
       </button>
+      <div class="rail-sep"></div>
+      <div class="rail-group">扩展</div>
       <button class="rail-item" type="button" data-module="plugins">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 2.4v3M9.8 2.4v3M4.4 5.4h7.2v2.2a3.6 3.6 0 0 1-7.2 0V5.4Z"/><path d="M8 11.2v2.4"/></svg>
         <span>插件仓库</span>
@@ -163,7 +168,7 @@
                     </tr>
                   </thead>
                   <tbody id="hitsBody">
-                    <tr><td colspan="6"><div class="shint" style="padding:8px 2px">暂无结果：点击「试采 10 家」或「开始采集」</div></td></tr>
+                    <tr><td colspan="6"><div class="shint" style="padding:8px 2px">无结果 · 试采或开始采集</div></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -355,12 +360,12 @@
           </div>
           <div class="panel vault-table">
             <table class="tbl tbl-vault">
-              <colgroup><col style="width:56px"><col style="width:15%"><col style="width:19%"><col style="width:15%"><col style="width:15%"><col><col style="width:150px"></colgroup>
+              <colgroup><col style="width:48px"><col style="width:14%"><col style="width:18%"><col style="width:14%"><col style="width:12%"><col style="width:14%"><col style="width:196px"></colgroup>
               <thead><tr><th>序号</th><th>网站名称</th><th>网址</th><th>账号</th><th>密码</th><th>备注</th><th>操作</th></tr></thead>
               <tbody id="vaultBody"></tbody>
             </table>
           </div>
-          <div class="vault-foot">仅本机存储，密码已做轻量保护；请勿在此保存高敏感凭证</div>
+          <div class="vault-foot">本机 SQLite 存储，密码字段加密；不上传</div>
         </div>
       </section>
 
@@ -427,7 +432,7 @@
         <section class="ssec ssec-3">
           <div class="shead"><span class="stitle">导出记录</span></div>
           <div class="exp-card">
-            <div class="exp-file" id="exportFile">尚未导出</div>
+            <div class="exp-file" id="exportFile">未导出</div>
             <div class="exp-meta" id="exportMeta"></div>
           </div>
           <button class="btn-l2 exp-open" id="btnOpenExport" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 5.2c0-.66.54-1.2 1.2-1.2h2.2l1.2 1.3h5.4c.66 0 1.2.54 1.2 1.2v4.8c0 .66-.54 1.2-1.2 1.2H3.6c-.66 0-1.2-.54-1.2-1.2V5.2Z"/></svg><span>打开导出文件夹</span></button>
@@ -438,7 +443,7 @@
       <!-- 右栏 · 文本清洗 -->
       <div class="spage" id="sideClean">
         <section class="ssec side-top">
-          <div class="shead"><span class="stitle">清洗统计</span><span class="stime" id="cleanStatTime">尚未清洗</span></div>
+          <div class="shead"><span class="stitle">清洗统计</span><span class="stime" id="cleanStatTime">未清洗</span></div>
           <div class="stat-grid stat-grid-2">
             <div class="kv"><span class="kl">原文字数</span><span class="kvv" id="stOrig">—</span></div>
             <div class="kv"><span class="kl">清洗后</span><span class="kvv" id="stOut">—</span></div>
@@ -471,7 +476,7 @@
         </section>
         <section class="ssec side-diff">
           <div class="shead"><span class="stitle">拨打提示</span><span class="stime" id="callTipState">自动保存</span></div>
-          <textarea class="ta call-tip" id="callTip" spellcheck="false" placeholder="在这里写下你自己的拨打提示，输入后自动保存…" aria-label="拨打提示"></textarea>
+          <textarea class="ta call-tip" id="callTip" spellcheck="false" placeholder="输入拨打提示，即时保存" aria-label="拨打提示"></textarea>
         </section>
       </div>
       <div class="spage" id="sideVault">
@@ -486,7 +491,7 @@
         </section>
         <section class="ssec side-diff">
           <div class="shead"><span class="stitle">快捷操作</span></div>
-          <button class="btn-l2 exp-open" id="btnVaultShowAll" type="button">显示 / 隐藏全部密码</button>
+          <button class="btn-l2 exp-open" id="btnVaultShowAll" type="button">全部显示/隐藏</button>
         </section>
       </div>
       <div class="spage" id="sideKeys">
@@ -551,7 +556,7 @@
     <div class="tl-time hidden" id="tlTimeRow"><label for="tlDailyAt">每日执行时间</label><input class="ctl" id="tlDailyAt" type="time" value="09:00"></div>
     <div class="tl-act">
       <button class="btn-l2 btn-sm" id="tlBtn" type="button">开始检测</button>
-      <span class="hint">点右上角 ✕ 或空白处关闭</span>
+      <span class="hint">Esc 或 ✕ 关闭</span>
     </div>
   </div>
   </div>
@@ -798,7 +803,7 @@
           <div class="st-field">
             <span class="st-l">最近诊断包</span>
             <div class="st-val"><span id="diagLastPath">暂无诊断包</span><span class="tag" id="diagLastTime">—</span></div>
-            <p class="st-note">遇到采集异常时导出，连同问题描述一起发给开发者</p>
+            <p class="st-note">导出日志与配置快照，用于排障</p>
           </div>
         </div>
 
@@ -819,7 +824,7 @@
               <button class="btn-l2" id="btnPickLanDir" type="button">选择…</button>
               <button class="btn-l2" id="btnSaveLanUrl" type="button">保存</button>
             </div>
-            <p class="st-note">主源不可达时自动从该目录读取 version.json 与 kdzs.exe；发布端运行 publish_lan.py 一键推送。</p>
+            <p class="st-note">主源不可达时读取该目录 version.json / kdzs.exe；发布端执行 publish_lan.py</p>
           </div>
           <div class="st-field">
             <div class="st-row">
@@ -846,7 +851,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.0.5 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.0.6 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -935,7 +940,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.0.5</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.0.6</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">
@@ -1024,7 +1029,7 @@
       <label class="pf"><span class="pf-l">存储文件夹（采集结果 Excel 导出位置）</span>
         <span class="sf-row"><input class="ctl" id="sfExportDir" type="text" readonly><button class="btn-l2" id="btnSfPickExport" type="button">选择…</button></span>
       </label>
-      <div class="sf-hint" id="sfHint">建议选择 D 盘或常用工作目录，避免放在系统只读目录。</div>
+      <div class="sf-hint" id="sfHint">默认 %LOCALAPPDATA%\肯度助手\data；可改其他可写目录</div>
       <div class="co-foot"><button class="btn-l1 btn-sm" id="btnSfConfirm" type="button">确认并进入</button></div>
     </div>
   </div>

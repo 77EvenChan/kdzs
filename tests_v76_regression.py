@@ -390,10 +390,14 @@ def test_units():
     check("unit.eng.托盘已集成", "tray.start_tray" in aw and "_shutdown_desktop" in aw)
     check("unit.eng.启动图标与标题固化", "SetWindowTextW(hwnd, APP_NAME)" in aw and "WM_SETICON" in aw)
     spec_txt = open(os.path.join(HERE, "肯度网工作助手.spec"), encoding="utf-8").read()
+    _k = os.environ.pop("KDZS_DATA_DIR", None)
+    _dd = v76_service.default_data_dir()
+    if _k is not None:
+        os.environ["KDZS_DATA_DIR"] = _k
     check("unit.eng.Win10启动加固与位置解耦", "upx=False" in spec_txt and "runtime_tmpdir=None" in spec_txt
           and "def boot_log" in aw and "--diag" in aw
-          and os.path.join("肯度助手", "data") in v76_service.default_data_dir()
-          and os.path.dirname(v76_service.default_data_dir()) != os.path.dirname(os.path.abspath(sys.argv[0])))
+          and _dd.endswith(os.path.join("肯度助手", "data"))
+          and os.path.dirname(_dd) != os.path.dirname(os.path.abspath(sys.argv[0])))
     check("unit.eng.窗口最小尺寸下限", app_web.MIN_WIN_W == 1020 and app_web.MIN_WIN_H == 680
           and "_enforce_min_window" in aw and "min(1240, ww_dip * 0.78)" in aw)
     check("unit.eng.关窗最小化到托盘", "on_show=open_window" in aw and "def quit_app" in aw

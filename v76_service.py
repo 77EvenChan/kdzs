@@ -113,6 +113,9 @@ def _writable_dir(path):
 def default_data_dir():
     """默认数据目录固定在用户目录，与 exe 所在位置解耦；移动 exe / 桌面快捷方式均不影响。"""
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    env_dir = os.environ.get("KDZS_DATA_DIR")
+    if env_dir and _writable_dir(env_dir):
+        return env_dir
     cand = os.path.join(base, APP_NAME, "data")
     # 旧版数据位于 exe 同级 data 或旧安装目录，首次启动一次性迁移
     legacies = [

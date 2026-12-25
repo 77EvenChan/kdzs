@@ -6,6 +6,7 @@ import py_compile
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,7 +44,11 @@ def main():
     if node:
         run([node, "--check", os.path.join(HERE, "webui", "app7.js")], "前端 JS 语法")
     if not args.skip_tests:
+        # 回归使用独立临时数据目录，避免污染用户真实配置与历史
+        test_data = tempfile.mkdtemp(prefix="kdzs_regress_data_")
         env = os.environ.copy()
+        env["KDZS_DATA_DIR"] = test_data
+        os.environ["KDZS_DATA_DIR"] = test_data
         srv = None
         if not env.get("BASE"):
             # 自动起本地服务，保证一键全量回归无需手工预启动
@@ -61,6 +66,8 @@ def main():
             srv.shutdown()
         except Exception:
             pass
+        os.environ.pop("KDZS_DATA_DIR", None)
+        shutil.rmtree(test_data, ignore_errors=True)
         if r.returncode:
             raise SystemExit("[check] FAILED: 全量回归测试 (exit %d)" % r.returncode)
         print("[check] OK: 全量回归测试", flush=True)

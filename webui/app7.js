@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.2 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.3 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -73,8 +73,9 @@
     uiStateTimer = setTimeout(function () { flushUiState(false); }, 350);
   }
   function saveWinSize() {
-    var w = Math.round(window.outerWidth || 0), h = Math.round(window.outerHeight || 0);
-    if (w > 600 && h > 400) uiPendingState.win_size = [w, h];
+    var w = Math.max(1020, Math.round(window.outerWidth || 0));
+    var h = Math.max(680, Math.round(window.outerHeight || 0));
+    uiPendingState.win_size = [w, h];
   }
   var winSizeTimer = null;
   window.addEventListener('resize', function () {
@@ -495,6 +496,8 @@
     $('#swFlash').checked = prefs.flash;
     $('#swBatch').checked = prefs.batch;
     $('#swDedup').checked = prefs.dedup;
+    $('#swAutoClean').checked = prefs.autoClean;
+    $('#swAutoCopy').checked = prefs.autoCopy;
     $('#setDataDir').value = st.data_dir || '';
     $('#setExportDir').textContent = st.export_dir || '';
     if ($('#setUpdateUrl')) $('#setUpdateUrl').value = st.update_url || '';
@@ -1723,7 +1726,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.2');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.3');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -1844,7 +1847,7 @@
   var cleanInput = $('#cleanInput'), cleanOutput = $('#cleanOutput'), cleanStats = $('#cleanStats');
   var CLEAN_STATE_KEY = 'kendu_clean_state_v2';
   var WL_KEY = 'kendu_wordlist_v76';
-  var CLEAN_OPTS_DEFAULT = { link: true, color: true, bg: true, words: true, pdf: false, deco: false, font: false, list: false, blank: false };
+  var CLEAN_OPTS_DEFAULT = { link: true, url: false, color: true, bg: true, words: true, pdf: false, deco: false, font: false, list: false, blank: false };
   var DEFAULT_WORDS = ['企业信息', '标书代写多份优惠', '电子标服务', '加急标书代写', '投标服务、标书代写', '申请资质'];
   var lastCleanStats = null;
 
@@ -1874,7 +1877,7 @@
     return o;
   }
   var CLEAN_OPT_LABELS = {
-    link: '超链接', color: '字体颜色', bg: '背景色/高亮', words: '过滤词库',
+    link: '超链接', url: '网址', color: '字体颜色', bg: '背景色/高亮', words: '过滤词库',
     pdf: '格式整理', deco: '加粗/斜体', font: '字号/字体', list: '列表编号', blank: '多余空行'
   };
   function cleanOptsSummary() {
@@ -2080,7 +2083,7 @@
       }
       if (tag === 'font' && (!el.attributes || el.attributes.length === 0)) unwrapEl(el);
     });
-    if (o.link) stripUrlText(root, stats);
+    if (o.url) stripUrlText(root, stats);
     if (o.pdf) tidyPdfText(root, stats);
     if (o.words && ws && ws.length) cleanWordsInNode(root, ws, stats);
     if (o.blank) {
@@ -2126,15 +2129,14 @@
   function renderCleanStats(origLen, outLen, r) {
     var st = r.stats || {};
     var removed = Math.max(0, origLen - outLen);
-    var linkN = (st.links || 0) + (st.urls || 0);
     cleanStats.textContent = '原文 ' + num(origLen) + ' 字 → 结果 ' + num(outLen) + ' 字 · 删除 ' +
-      num(removed) + ' 字 · 去除超链接/网址 ' + linkN + ' 处';
+      num(removed) + ' 字 · 超链接 ' + num(st.links || 0) + ' 处 · 网址 ' + num(st.urls || 0) + ' 处';
     $('#stOrig').textContent = num(origLen);
     $('#stOut').textContent = num(outLen);
     $('#stDel').textContent = num(removed) + ' 字';
-    $('#stLink').textContent = linkN + ' 处';
+    $('#stLink').textContent = (st.links || 0) + ' 处';
     var lines = [
-      ['清除超链接/网址', linkN], ['清除字体颜色', st.colors], ['清除背景色/高亮', st.bgs],
+      ['清除超链接', st.links], ['清除网址文字', st.urls], ['清除字体颜色', st.colors], ['清除背景色/高亮', st.bgs],
       ['清除加粗/斜体/下划线', st.deco], ['清除字号/字体', st.font], ['清除列表编号', st.lists],
       ['过滤词库词条', st.words], ['格式整理（PDF/软换行）', st.pdf], ['合并多余空行', st.blank]
     ].filter(function (x) { return (x[1] || 0) > 0; });
@@ -2156,7 +2158,7 @@
       localStorage.setItem(CLEAN_STATE_KEY, JSON.stringify({ opts: cleanOpts() }));
     } catch (e) {}
     try {
-      saveUiState({ clean_opts: cleanOpts(), clean_opts_ver: 'v13' });
+      saveUiState({ clean_opts: cleanOpts(), clean_opts_ver: 'v14' });
     } catch (e) {}
   }
   function persistCleanDebounced() {
@@ -2680,8 +2682,15 @@
   }
   $('#btnVaultNew').addEventListener('click', function () { openVaultEdit(null); });
   $('#btnVaultSave').addEventListener('click', function () {
+    var fields = [
+      ['#vaultInSite', '网站名称'], ['#vaultInUrl', '网址'], ['#vaultInUser', '账号'],
+      ['#vaultInPass', '密码'], ['#vaultInNote', '备注']
+    ];
+    for (var fi = 0; fi < fields.length; fi++) {
+      var el = $(fields[fi][0]);
+      if (!el.value.trim()) { toast('请填写' + fields[fi][1]); el.focus(); return; }
+    }
     var site = $('#vaultInSite').value.trim();
-    if (!site) { toast('请填写网站名称'); return; }
     apiPost('/vault/save', {
       id: vaultEditId, site: site, url: $('#vaultInUrl').value.trim(),
       username: $('#vaultInUser').value.trim(), password: $('#vaultInPass').value,
@@ -2706,16 +2715,7 @@
     } else if (act === 'edit') {
       openVaultEdit(item);
     } else if (act === 'del') {
-      if (vaultDelArm !== String(id)) {
-        $$('#vaultBody [data-vact="del"]').forEach(function (x) { x.removeAttribute('data-arm'); });
-        vaultDelArm = String(id);
-        el.setAttribute('data-arm', '1');
-        el.title = '再点一次确认删除';
-        clearTimeout(vaultDelTimer);
-        vaultDelTimer = setTimeout(function () { vaultDelArm = null; renderVault(); }, 2500);
-        return;
-      }
-      vaultDelArm = null;
+      if (!window.confirm('确定删除「' + (item.site || '') + '」这条密码记录？此操作不可撤销。')) return;
       apiPost('/vault/delete', { id: item.id }).then(function (r) {
         if (r && r.ok) { loadVault(); toast('已删除密码记录'); }
         else toast((r && r.error) || '删除失败');
@@ -2920,10 +2920,10 @@
     if (sWords) { words = sWords; renderWords(); }
     if (state.clean_opts) {
       var o = Object.assign({}, state.clean_opts);
-      // v1.3 迁移：旧版默认勾选 PDF 整理会破坏粘贴表格，首次启动自动关闭，之后由用户显式决定
-      if (state.clean_opts_ver !== 'v13' && o.pdf) {
+      // v1.4 迁移：旧版默认勾选 PDF 整理会破坏粘贴表格，首次启动自动关闭，之后由用户显式决定
+      if (state.clean_opts_ver !== 'v14' && o.pdf) {
         o.pdf = false;
-        saveUiState({ clean_opts: o, clean_opts_ver: 'v13' });
+        saveUiState({ clean_opts: o, clean_opts_ver: 'v14' });
       }
       setCleanOpts(o);
     }

@@ -1,9 +1,9 @@
 {
-  "version": "v1.0.2",
-  "notes": "停止响应优化至2-3秒、取消安装程序改为单exe自更新、首次启动存储位置引导、采集关键词与清洗功能加强",
+  "version": "v1.0.3",
+  "notes": "超链接与网址拆分、浅色拨打提示修复、Win10启动加固、密码校验与按钮间距、开关与窗口记忆、设置页对齐",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
-  "sha256": "9df77e03bcd4df025d0243cf5be4ac49ad7aa9cf66d73f90d37bafff86a6dbb2",
-  "size": 44040601,
+  "sha256": "bb238db74a7e703e0896e3ce8180e03549caaf680d03825d2d8d79fa8b5df32a",
+  "size": 44043915,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 07:35:21"
+  "published_at": "2026-12-25 12:30:20"
 }

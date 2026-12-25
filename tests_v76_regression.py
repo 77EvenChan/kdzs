@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.2 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.3 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.2")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.3")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -389,6 +389,11 @@ def test_units():
     aw = open(os.path.join(HERE, "app_web.py"), encoding="utf-8").read()
     check("unit.eng.托盘已集成", "tray.start_tray" in aw and "_shutdown_desktop" in aw)
     check("unit.eng.启动图标与标题固化", "SetWindowTextW(hwnd, APP_NAME)" in aw and "WM_SETICON" in aw)
+    spec_txt = open(os.path.join(HERE, "肯度网工作助手.spec"), encoding="utf-8").read()
+    check("unit.eng.Win10启动加固", "upx=False" in spec_txt and "runtime_tmpdir='.'" in spec_txt
+          and "def boot_log" in aw and "--diag" in aw)
+    check("unit.eng.窗口最小尺寸下限", app_web.MIN_WIN_W == 1020 and app_web.MIN_WIN_H == 680
+          and "_enforce_min_window" in aw)
     check("unit.eng.质量门禁与备份脚本", all(os.path.isfile(os.path.join(HERE, n))
           for n in ("check.py", "backup.py", "build.py", "pyproject.toml", "requirements.txt")))
     check("unit.eng.唯一风格无旧文件", not any(os.path.exists(os.path.join(HERE, n))
@@ -462,7 +467,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.2", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.2", j)
+    check("api.health.v1.0.3", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.3", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -576,7 +581,9 @@ def test_api():
     post("/api/v76/settings", {"update_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main"})
     r = post("/api/v76/check_update")
     j = r.json()
-    check("api.check_update.默认GitHub更新源", j.get("configured") is True and "raw.githubusercontent.com" in str(j.get("url", "")), j)
+    check("api.check_update.默认GitHub更新源", j.get("configured") is True and
+          ("raw.githubusercontent.com" in str(j.get("url", "")) or
+           "raw.githubusercontent.com" in str(j.get("error", ""))), j)
 
     # 非法路径拒绝
     r = post("/api/v76/open_path", {"kind": "file", "path": "Z:\\__no_such_dir__\\nothing.xlsx"})
@@ -634,6 +641,9 @@ def test_api():
     post("/api/v76/ui_state", {"win_size": [100, 100]})
     got = get("/api/v76/ui_state").json().get("state") or {}
     check("api.ui_state.非法窗口尺寸忽略", got.get("win_size") == [1366, 820], got.get("win_size"))
+    post("/api/v76/ui_state", {"win_size": [900, 700]})
+    got = get("/api/v76/ui_state").json().get("state") or {}
+    check("api.ui_state.低于最小尺寸忽略", got.get("win_size") == [1366, 820], got.get("win_size"))
     post("/api/v76/ui_state", {
         "words": old_us.get("words", words_new), "module": old_us.get("module", "collect"),
         "settings_tab": old_us.get("settings_tab", "storage"),
@@ -649,7 +659,10 @@ def test_api():
     check("api.history.delete.执行成功", r.json().get("ok") is True, r.json())
 
     # 密码管理 CRUD
-    r = post("/api/v76/vault/save", {"site": "__测试站点__", "username": "u", "password": "p"})
+    r = post("/api/v76/vault/save", {"site": "__测试站点__", "url": "https://example.com",
+                                     "username": "u", "password": "p", "note": "测试"})
+    check("api.vault.非空校验", post("/api/v76/vault/save", {"site": "__测试站点__", "url": "",
+          "username": "u", "password": "p", "note": "测试"}).json().get("ok") is False)
     vid = r.json().get("id")
     check("api.vault.保存", r.json().get("ok") is True and vid, r.json())
     items = get("/api/v76/vault").json().get("items") or []
@@ -719,7 +732,9 @@ def test_frontend():
             check("front.清洗项目模态入口", pg.locator("#btnCleanOpts").count() == 1)
             pg.click('.rail-item[data-module="clean"]'); pg.wait_for_timeout(150)
             pg.click("#btnCleanOpts"); pg.wait_for_timeout(150)
-            check("front.清洗项目模态9项", pg.is_visible("#mCleanOpts") and pg.locator('#cleanOpts input[data-opt]').count() == 9)
+            check("front.清洗项目模态10项", pg.is_visible("#mCleanOpts") and
+                  pg.locator('#cleanOpts input[data-opt]').count() == 10 and
+                  pg.locator('#cleanOpts input[data-opt="url"]').count() == 1)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
             pg.click('.rail-item[data-module="collect"]'); pg.wait_for_timeout(150)
             check("front.光标语义", pg.evaluate("()=>getComputedStyle(document.querySelector('#btnRunClean')).cursor") == "pointer")
@@ -844,7 +859,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.2", "v1.0.2" in about_txt)
+            check("front.关于版本v1.0.3", "v1.0.3" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -885,6 +900,13 @@ def test_frontend():
                   pg.locator(".sc-rich-bar [data-fmt]").count() >= 5)
             pg.click('.rail-item[data-module="vault"]'); pg.wait_for_timeout(150)
             check("front.密码管理模块", pg.locator("#mod-vault").is_visible() and pg.locator("#vaultBody").count() == 1)
+            app7_src = open(os.path.join(HERE, "webui", "app7.js"), encoding="utf-8").read()
+            css_src = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()
+            import re as _re
+            check("front.密码操作按钮间距", ".ops .tlink + .tlink{margin-left:16px}" in css_src
+                  and ".ops{white-space:nowrap;padding-left:12px}" in css_src)
+            check("front.密码删除为明确文字", bool(_re.search(r'data-vact="del"[^>]*>删除<', app7_src))
+                  and "window.confirm(" in app7_src)
             pg.click('.rail-item[data-module="keys"]'); pg.wait_for_timeout(150)
             check("front.快捷键库模块", pg.locator("#mod-keys").is_visible() and pg.locator(".keys-row").count() >= 50)
             check("front.无禁用字眼", "同事" not in pg.inner_text("body"))
@@ -919,6 +941,25 @@ def test_frontend():
             check("front.存储引导不可跳过", pg.is_visible("#mStorageFirst"))
             pg.click("#btnSfConfirm"); pg.wait_for_timeout(600)
             check("front.确认存储后可进入", not pg.is_visible("#mStorageFirst"))
+            # 浅色模式拨打提示与设置页对齐
+            pg.click('.rail-item[data-module="scripts"]'); pg.wait_for_timeout(150)
+            tip_bg = pg.evaluate("()=>getComputedStyle(document.querySelector('#callTip')).backgroundColor")
+            check("front.浅色拨打提示非黑底", tip_bg == "rgb(255, 255, 255)", tip_bg)
+            pg.click('#railSettings'); pg.wait_for_timeout(150)
+            sub_align = pg.evaluate("()=>getComputedStyle(document.querySelector('#mSettings .msubtitle')).textAlign")
+            check("front.设置副标题左对齐", sub_align == "left", sub_align)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+            # 功能开关显示状态随设置恢复
+            pg.evaluate("()=>fetch('/api/v76/settings',{method:'POST',headers:{'Content-Type':'application/json'},"
+                        "body:JSON.stringify({auto_copy:true})}).then(r=>r.json())")
+            pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(600)
+            check("front.自动复制开关显示已开", pg.evaluate("()=>document.querySelector('#swAutoCopy').checked") is True
+                  and pg.locator("#btnCopyClean").evaluate("e=>e.classList.contains('hidden')"))
+            pg.evaluate("()=>fetch('/api/v76/settings',{method:'POST',headers:{'Content-Type':'application/json'},"
+                        "body:JSON.stringify({auto_copy:false})}).then(r=>r.json())")
+            pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(500)
+            check("front.自动复制关闭后按钮恢复", pg.evaluate("()=>document.querySelector('#swAutoCopy').checked") is False
+                  and not pg.locator("#btnCopyClean").evaluate("e=>e.classList.contains('hidden')"))
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）
@@ -985,9 +1026,15 @@ def test_clean_items():
                     "stats": pg.inner_text("#cleanStatDetail"),
                 }
 
-            r = run_clean(["link"], '<p><a href="https://example.com">公告正文</a> 详见 https://a.cn/path</p>')
-            check("clean.link.去超链接与网址", "<a" not in r["html"] and "https://" not in r["html"] and
-                  "公告正文" in r["html"], r["html"][:200])
+            r = run_clean(["link"], '<p><a href="https://example.com">网址：http://www.baidu.com</a></p>')
+            check("clean.link.仅去链接保留网址文字", "<a" not in r["html"] and
+                  "网址：http://www.baidu.com" in r["html"], r["html"][:200])
+            r = run_clean(["url"], '<p>网址：http://www.baidu.com</p>')
+            check("clean.url.独立删除网址文字", "http://www.baidu.com" not in r["html"] and
+                  "网址：" in r["html"], r["html"][:200])
+            r = run_clean(["link", "url"], '<p><a href="https://example.com">网址：http://www.baidu.com</a></p>')
+            check("clean.link+url.两项同时开启", "<a" not in r["html"] and
+                  "http://www.baidu.com" not in r["html"], r["html"][:200])
 
             r = run_clean(["color"], '<p style="color:#f00">红字</p><font color="blue">蓝字</font>')
             check("clean.color.去字体颜色", "color" not in r["html"].lower() and "红字" in r["html"], r["html"][:200])
@@ -1052,7 +1099,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.2 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.3 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

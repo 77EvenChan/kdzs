@@ -11,8 +11,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.0.2"
-NOTES = "停止响应优化至2-3秒、取消安装程序改为单exe自更新、首次启动存储位置引导、采集关键词与清洗功能加强"
+VERSION = "v1.0.3"
+NOTES = "超链接与网址拆分、浅色拨打提示修复、Win10启动加固、密码校验与按钮间距、开关与窗口记忆、设置页对齐"
 UPDATE_URL = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 
 

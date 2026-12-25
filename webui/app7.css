@@ -366,8 +366,9 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .tbl-history td{height:44px;font-size:13px;padding:0 10px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap;font-variant-numeric:tabular-nums}
-.ops{white-space:nowrap}
-.ops .tlink + .tlink{margin-left:10px}
+.ops{white-space:nowrap;padding-left:12px}
+.ops .tlink + .tlink{margin-left:16px}
+.tbl-vault .ops [data-vact="del"]{color:var(--fail)}
 .mfoot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 22px;padding-top:10px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-500)}
 .modal-settings{width:min(940px,calc(100vw - 48px));max-height:min(680px,calc(100vh - 48px));padding-bottom:20px}
 .set-body{flex:1;min-height:420px;max-height:min(560px,calc(100vh - 120px));display:flex;gap:20px;padding:0 22px;overflow:hidden}
@@ -614,7 +615,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .ssec{padding:14px 16px;background:var(--surface)}
 .cond{background:var(--surface)}
 .crow{min-height:50px;padding:10px 16px}
-.ctl,.ta{height:30px;border:1px solid var(--line);border-radius:var(--r-s);font-size:13px;background:#fff}
+.ctl,.ta{height:30px;border:1px solid var(--line);border-radius:var(--r-s);font-size:13px;background:var(--surface);color:var(--ink-900)}
 .ta{height:auto}
 .ctl:focus-visible,.ta:focus-visible{box-shadow:0 0 0 3px rgba(0,122,255,.18)}
 .btn-l1{height:30px;min-width:108px;padding:0 14px;border:0;border-radius:var(--r-s);font-size:13px;background:var(--brand)}
@@ -640,6 +641,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .mhead .mtitle{padding-left:0;border-left:0}
 .mtitle{font-size:14px;font-weight:600}
 .msubtitle{text-align:center}
+.mhead-l .msubtitle{text-align:left}
+.mhead-l .mtitle{padding-left:11px;border-left:3px solid var(--brand)}
 .mx{position:absolute;right:12px;top:10px;width:26px;height:26px;border-radius:var(--r-s)}
 .co-body,.scope-body,.update-body{padding:12px 18px 18px}
 .co-foot{padding-top:14px}
@@ -659,7 +662,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 [data-theme="dark"] .tb{background:rgba(44,44,46,.88)}
 [data-theme="dark"] .rail{background:rgba(38,38,40,.9)}
 [data-theme="dark"] .modal{background:rgba(44,44,46,.96)}
-[data-theme="dark"] .ctl,.ta,[data-theme="dark"] .btn-l2{background:#3A3A3C}
+[data-theme="dark"] .ctl,[data-theme="dark"] .ta,[data-theme="dark"] .btn-l2{background:#3A3A3C}
 [data-theme="dark"] .toast-item{background:#F5F5F7;color:#1D1D1F}
 
 /* 关键词文本框高度 */

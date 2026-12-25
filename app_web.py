@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.2 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.0.3 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
+import ctypes
 import json
 import os
 import re
@@ -29,7 +30,39 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.0.2"
+VERSION = "v1.0.3"
+MIN_WIN_W = 1020
+MIN_WIN_H = 680
+STARTUP_LOG = os.path.join(tempfile.gettempdir(), "kdzs_startup.log")
+
+
+def boot_log(msg):
+    """启动诊断日志：单 exe 静默失败时可用于定位原因。"""
+    try:
+        with open(STARTUP_LOG, "a", encoding="utf-8") as f:
+            f.write("[%s] pid=%d %s\n" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), msg))
+    except Exception:
+        pass
+
+
+def boot_alert(title, msg):
+    boot_log("ALERT %s: %s" % (title, str(msg)[:800]))
+    try:
+        if os.name == "nt":
+            ctypes.windll.user32.MessageBoxW(0, str(msg)[:1200], title, 0x00000010)
+    except Exception:
+        pass
+
+
+def _thread_excepthook(args):
+    boot_log("THREAD_ERR %s: %r" % (getattr(args.thread, "name", "?"), args.exc_value))
+
+
+boot_log("boot %s exe=%s" % (VERSION, sys.executable))
+try:
+    threading.excepthook = _thread_excepthook
+except Exception:
+    pass
 DATA_DIR_NAME = "肯度网工作助手"
 LEGACY_DATA_DIR_NAME = "检测机构采集助手"
 BASE_URL = "https://cx.cnca.cn/CertECloud/dm/qtsOrgInfo/list"
@@ -1208,8 +1241,42 @@ def _set_window_icon(proc, ico_path):
         pass
 
 
+def _enforce_min_window(proc, stop_event):
+    """持续守住窗口最小尺寸，避免被拖得过小导致界面错乱。"""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u32 = ctypes.windll.user32
+        u32.GetDpiForSystem.restype = wintypes.UINT
+        scale = max(1.0, int(u32.GetDpiForSystem() or 96) / 96.0)
+        min_w, min_h = int(round(MIN_WIN_W * scale)), int(round(MIN_WIN_H * scale))
+        EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        while not (stop_event and stop_event.is_set()) and proc.poll() is None:
+            found = []
+
+            def cb(hwnd, _lparam):
+                pid = ctypes.c_ulong()
+                u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                if pid.value == proc.pid and u32.IsWindowVisible(hwnd):
+                    found.append(hwnd)
+                return True
+
+            u32.EnumWindows(EnumProc(cb), 0)
+            for hwnd in found:
+                rect = wintypes.RECT()
+                if u32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    w, h = rect.right - rect.left, rect.bottom - rect.top
+                    if w < min_w or h < min_h:
+                        u32.SetWindowPos(hwnd, 0, rect.left, rect.top,
+                                         max(w, min_w), max(h, min_h), 0x0004 | 0x0010)
+            stop_event.wait(0.7) if stop_event else time.sleep(0.7)
+    except Exception:
+        pass
+
+
 def launch_desktop():
     global BROWSER_PROC, HTTP_SERVER
+    boot_log("launch_desktop start")
     from werkzeug.serving import make_server
     app = create_app()
     server = make_server("127.0.0.1", 0, app, threaded=True)
@@ -1217,9 +1284,12 @@ def launch_desktop():
     port = server.server_port
     threading.Thread(target=server.serve_forever, name="flask", daemon=True).start()
     url = "http://127.0.0.1:%d/" % port
+    boot_log("local service ready: %s" % url)
     try:
         browser = find_browser()
+        boot_log("browser found: %s" % browser)
     except Exception as e:
+        boot_log("browser not found: %s" % e)
         try:
             server.shutdown()
         except Exception:
@@ -1236,19 +1306,19 @@ def launch_desktop():
     scale = max(1.0, dpi / 96.0)
     ww_dip = int(round(ww / scale))
     wh_dip = int(round(wh / scale))
-    avail_w = max(960, ww_dip - 32)
-    avail_h = max(680, wh_dip - 72)
+    avail_w = max(MIN_WIN_W, ww_dip - 32)
+    avail_h = max(MIN_WIN_H, wh_dip - 72)
     win_w = int(min(avail_w, max(1320, min(1580, ww_dip * 0.86))))
     win_h = int(min(avail_h, max(820, min(1000, wh_dip * 0.86))))
-    # 记忆上次关闭时的窗口尺寸（首次打开使用自适应默认值）
+    # 记忆上次关闭时的窗口尺寸（首次打开使用自适应默认值，始终不低于最小尺寸）
     try:
         import v76_service
         ws = (v76_service.get_service().get_ui_state().get("state") or {}).get("win_size")
         if isinstance(ws, list) and len(ws) == 2:
             w0, h0 = int(ws[0]), int(ws[1])
-            if w0 > 600 and h0 > 400:
-                win_w = max(1020, min(avail_w, w0))
-                win_h = max(680, min(avail_h, h0))
+            if w0 >= MIN_WIN_W and h0 >= MIN_WIN_H:
+                win_w = max(MIN_WIN_W, min(avail_w, w0))
+                win_h = max(MIN_WIN_H, min(avail_h, h0))
     except Exception:
         pass
     px = wx + max(0, (ww - int(round(win_w * scale))) // 2)
@@ -1277,9 +1347,11 @@ def launch_desktop():
         pass
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     BROWSER_PROC = proc
+    boot_log("window launched pid=%d size=%dx%d" % (proc.pid, win_w, win_h))
     ico_path = resource_path("app_icon.ico")
     tray_stop = threading.Event()
     threading.Thread(target=_set_window_icon, args=(proc, ico_path), daemon=True).start()
+    threading.Thread(target=_enforce_min_window, args=(proc, tray_stop), daemon=True).start()
     try:
         import tray
         tray.start_tray(proc, ico_path, tray_stop,
@@ -1346,4 +1418,18 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        if "--diag" in sys.argv:
+            import platform
+            boot_alert("肯度助手 · 启动诊断",
+                       "版本：%s\n系统：%s\n程序：%s\n临时目录：%s\n启动日志：%s\n\n"
+                       "若程序无法启动，请将以上信息、启动日志末段与杀毒软件拦截记录一并反馈。"
+                       % (VERSION, platform.platform(), sys.executable, tempfile.gettempdir(), STARTUP_LOG))
+        else:
+            main()
+    except SystemExit:
+        raise
+    except Exception:
+        import traceback
+        boot_alert("肯度助手启动失败", traceback.format_exc())
+        raise

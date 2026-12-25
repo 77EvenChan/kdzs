@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.2"
+VERSION = "v1.0.3"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -915,7 +915,7 @@ class Service76(object):
         if "win_size" in payload:
             ws = payload.get("win_size")
             if not (isinstance(ws, list) and len(ws) == 2 and
-                    all(isinstance(x, (int, float)) and 600 <= x <= 10000 for x in ws)):
+                    (1020 <= ws[0] <= 10000 and 680 <= ws[1] <= 10000)):
                 payload = {k: v for k, v in payload.items() if k != "win_size"}
         for k in allowed:
             if k in payload:
@@ -1402,12 +1402,16 @@ class Service76(object):
     def save_vault(self, payload):
         payload = payload or {}
         site = str(payload.get("site") or "").strip()[:120]
-        if not site:
-            return {"ok": False, "error": "网站名称不能为空"}
+        url = str(payload.get("url") or "").strip()[:300]
+        username = str(payload.get("username") or "").strip()[:160]
+        password = str(payload.get("password") or "").strip()
+        note = str(payload.get("note") or "").strip()[:500]
+        for label, val in (("网站名称", site), ("网址", url), ("账号", username), ("密码", password), ("备注", note)):
+            if not val:
+                return {"ok": False, "error": "%s不能为空" % label}
         vid = payload.get("id")
         upd = time.strftime("%Y-%m-%d %H:%M:%S")
-        vals = (site, str(payload.get("url") or "")[:300], str(payload.get("username") or "")[:160],
-                self._vault_enc(payload.get("password") or ""), str(payload.get("note") or "")[:500], upd)
+        vals = (site, url, username, self._vault_enc(password), note, upd)
         try:
             con = self._connect()
             try:

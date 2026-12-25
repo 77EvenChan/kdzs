@@ -70,8 +70,10 @@ def write_version(exe_path):
     info = {
         "version": VERSION,
         "notes": NOTES,
-        "url": GITEE_BASE + "/release/kdzs.exe",
-        "github_url": GITHUB_BASE + "/release/kdzs.exe",
+        # 老版本客户端不识别 chunks，url 保留 GitHub 直链以保证向后兼容；
+        # v1.0.5+ 客户端优先从 chunks（Gitee 分片）拉取，实现 Gitee 主推送
+        "url": GITHUB_BASE + "/release/kdzs.exe",
+        "gitee_url": GITEE_BASE + "/release/kdzs.exe",
         "chunks": chunks,
         "sha256": sha256_file(dst),
         "size": os.path.getsize(dst),

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""构建肯度助手单 exe 与 GitHub 更新清单（无安装程序，唯一风格与命名）。"""
+"""构建肯度助手单 exe、Gitee 分片与 GitHub/局域网更新清单（无安装程序）。"""
 import argparse
 import hashlib
 import json
@@ -11,13 +11,14 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.0.3"
-NOTES = "超链接与网址拆分、浅色拨打提示修复、Win10启动加固、密码校验与按钮间距、开关与窗口记忆、设置页对齐"
-UPDATE_URL = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
+VERSION = "v1.0.5"
+NOTES = "设置页标题居中去蓝竖条；Gitee 主推送+分片下载、GitHub/jsDelivr 与局域网备用多线更新"
+GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
+GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
+CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载
 
 
 def pick_python():
-    """优先使用安装了 PyInstaller 的解释器，避免误用精简版运行时。"""
     try:
         import PyInstaller  # noqa: F401
         return sys.executable
@@ -47,23 +48,40 @@ def sha256_file(path):
 
 def write_version(exe_path):
     rel = os.path.join(HERE, "release")
-    os.makedirs(rel, exist_ok=True)
+    chunks_dir = os.path.join(rel, "chunks")
+    os.makedirs(chunks_dir, exist_ok=True)
+    for n in os.listdir(chunks_dir):
+        os.remove(os.path.join(chunks_dir, n))
     dst = os.path.join(rel, "kdzs.exe")
     shutil.copyfile(exe_path, dst)
+    # Gitee 公开仓库大文件匿名下载会 403，按 8MB 分片托管，客户端合并后校验 SHA256
+    chunks = []
+    with open(dst, "rb") as f:
+        idx = 1
+        while True:
+            data = f.read(CHUNK_SIZE)
+            if not data:
+                break
+            cname = "kdzs.exe.part%02d" % idx
+            with open(os.path.join(chunks_dir, cname), "wb") as cf:
+                cf.write(data)
+            chunks.append(GITEE_BASE + "/release/chunks/" + cname)
+            idx += 1
     info = {
         "version": VERSION,
         "notes": NOTES,
-        "url": UPDATE_URL + "/release/kdzs.exe",
+        "url": GITEE_BASE + "/release/kdzs.exe",
+        "github_url": GITHUB_BASE + "/release/kdzs.exe",
+        "chunks": chunks,
         "sha256": sha256_file(dst),
         "size": os.path.getsize(dst),
         "filename": "kdzs.exe",
         "published_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
-    p = os.path.join(HERE, "version.json")
-    with open(p, "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(HERE, "version.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print("[build] release/kdzs.exe + version.json (%s, %d bytes)" % (VERSION, info["size"]), flush=True)
+    print("[build] version.json %s · %d bytes · %d chunks" % (VERSION, info["size"], len(chunks)), flush=True)
 
 
 def main():

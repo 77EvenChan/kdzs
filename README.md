@@ -11,9 +11,11 @@ python app_web.py
 
 或直接运行单文件 `肯度助手.exe`（无安装程序，首次启动会引导设置存储与数据文件夹）。
 
-## 自动更新
+## 自动更新（多线推送）
 
-客户端启动后自动读取本仓库 `version.json` 检查版本，发现新版本时下载单个 exe 并校验 SHA256，随后等待主进程退出、直接覆盖当前 exe 并重启（默认更新源：`https://raw.githubusercontent.com/77EvenChan/kdzs/main`）。
+默认从 Gitee 主仓库 `https://gitee.com/kenduzhushou/kenduzhushou/raw/main` 拉取 `version.json`；大文件按 8MB 分片托管，客户端合并后校验 SHA256。主源失败时自动切换 GitHub、jsDelivr 镜像，最后尝试「设置 → 更新源 → 局域网备用更新源」指定的共享文件夹。
+
+局域网发布：`python publish_lan.py --dir="\\公司电脑\共享目录\kdzs"`（复制 `kdzs.exe` 与 `version.json`）。
 
 ## 质量门禁与备份
 
@@ -26,8 +28,8 @@ python backup.py --restore <目录>  # 回滚到指定备份（回滚前自动�
 ## 发布新版本
 
 1. 统一提升 `app_web.py`、`v76_service.py`、`version_info.txt`、`build.py` 中的版本号。
-2. 运行 `python build.py`：自动执行质量门禁，生成单文件 `肯度助手.exe`、`release/kdzs.exe` 与 `version.json`（含 SHA256）。
-3. 提交推送到 main，客户端自动拉取更新。
+2. 运行 `python build.py`：自动执行质量门禁，生成单文件 `肯度助手.exe`、`release/kdzs.exe`、8MB 分片 `release/chunks/` 与 `version.json`（含 SHA256）。
+3. 同时推送 Gitee（`https://gitee.com/kenduzhushou/kenduzhushou.git`）与 GitHub（`https://github.com/77EvenChan/kdzs.git`），客户端自动拉取更新；需局域网兜底时再运行 `publish_lan.py`。
 
 ## 目录
 

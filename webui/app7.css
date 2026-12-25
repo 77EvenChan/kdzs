@@ -641,8 +641,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .mhead .mtitle{padding-left:0;border-left:0}
 .mtitle{font-size:14px;font-weight:600}
 .msubtitle{text-align:center}
-.mhead-l .msubtitle{text-align:left}
-.mhead-l .mtitle{padding-left:11px;border-left:3px solid var(--brand)}
+.mhead-l .mtitle,.mhead-l .msubtitle{text-align:center;padding-left:0;border-left:0}
 .mx{position:absolute;right:12px;top:10px;width:26px;height:26px;border-radius:var(--r-s)}
 .co-body,.scope-body,.update-body{padding:12px 18px 18px}
 .co-foot{padding-top:14px}

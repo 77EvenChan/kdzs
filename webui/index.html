@@ -803,14 +803,23 @@
         </div>
 
         <div class="st-pane" data-spane="update">
-          <h3 class="st-h">更新源（GitHub 自动更新）</h3>
+          <h3 class="st-h">更新源（Gitee 主推送 · 局域网备用）</h3>
           <div class="st-field">
-            <label class="st-l" for="setUpdateUrl">更新服务器地址</label>
+            <label class="st-l" for="setUpdateUrl">主更新源（Gitee）</label>
             <div class="st-row">
-              <input class="ctl" id="setUpdateUrl" type="text" placeholder="如：http://192.168.1.10:8765">
+              <input class="ctl" id="setUpdateUrl" type="text" placeholder="https://gitee.com/kenduzhushou/kenduzhushou/raw/main">
               <button class="btn-l2" id="btnSaveUpdateUrl" type="button">保存</button>
             </div>
-            <p class="st-note">默认从 GitHub 仓库（77EvenChan/kdzs）拉取版本清单；程序启动会自动检查，也可在「关于」页手动检查。更新只替换 exe，data 目录保留。</p>
+            <p class="st-note">默认从 Gitee（kenduzhushou/kenduzhushou）拉取版本清单与分片；失败时自动切换 GitHub、jsDelivr 镜像与局域网备用源。更新只替换 exe，data 目录保留。</p>
+          </div>
+          <div class="st-field">
+            <label class="st-l" for="setLanUpdateUrl">局域网备用更新源（共享文件夹）</label>
+            <div class="st-row">
+              <input class="ctl" id="setLanUpdateUrl" type="text" placeholder="\\公司电脑\共享目录\kdzs 或 http://192.168.1.10:8765">
+              <button class="btn-l2" id="btnPickLanDir" type="button">选择…</button>
+              <button class="btn-l2" id="btnSaveLanUrl" type="button">保存</button>
+            </div>
+            <p class="st-note">主源不可达时自动从该目录读取 version.json 与 kdzs.exe；发布端运行 publish_lan.py 一键推送。</p>
           </div>
           <div class="st-field">
             <div class="st-row">
@@ -837,7 +846,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.0.3 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.0.5 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -926,7 +935,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.0.3</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.0.5</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">

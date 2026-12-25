@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.3 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.5 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -501,6 +501,7 @@
     $('#setDataDir').value = st.data_dir || '';
     $('#setExportDir').textContent = st.export_dir || '';
     if ($('#setUpdateUrl')) $('#setUpdateUrl').value = st.update_url || '';
+    if ($('#setLanUpdateUrl')) $('#setLanUpdateUrl').value = st.lan_update_url || '';
     if ($('#pThreads')) $('#pThreads').value = st.workers;
     if ($('#pGap')) $('#pGap').value = st.interval;
     if ($('#pRetry')) $('#pRetry').value = st.retry;
@@ -1726,7 +1727,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.3');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.5');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -1747,8 +1748,23 @@
   $('#btnTestUpdate').addEventListener('click', function () { checkForUpdate(true); });
   $('#btnSaveUpdateUrl').addEventListener('click', function () {
     var v = ($('#setUpdateUrl').value || '').trim();
-    if (v && !/^https?:\/\//i.test(v)) { toast('请填写完整地址，如 http://192.168.1.10:8765'); return; }
-    postSettings({ update_url: v }, '更新源已保存');
+    if (v && !/^https?:\/\//i.test(v) && !/^\\\\/.test(v)) { toast('请填写完整地址，如 https://gitee.com/...'); return; }
+    postSettings({ update_url: v }, '主更新源已保存');
+  });
+  $('#btnSaveLanUrl').addEventListener('click', function () {
+    var v = ($('#setLanUpdateUrl').value || '').trim();
+    if (v && !/^https?:\/\//i.test(v) && !/^(\\\\|[a-zA-Z]:[\\/])/.test(v)) {
+      toast('请填写共享文件夹路径或 http 地址'); return;
+    }
+    postSettings({ lan_update_url: v }, '局域网备用源已保存');
+  });
+  $('#btnPickLanDir').addEventListener('click', function () {
+    apiPost('/pick_dir', {}).then(function (r) {
+      if (r && r.ok && r.path) {
+        $('#setLanUpdateUrl').value = r.path;
+        postSettings({ lan_update_url: r.path }, '局域网备用源已保存');
+      } else toast('未选择目录');
+    }).catch(function (e) { toast('选择目录失败：' + e.message); });
   });
   $('#btnApplyUpdate').addEventListener('click', function () {
     if (!updateInfo) return;

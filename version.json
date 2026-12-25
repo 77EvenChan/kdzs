@@ -1,9 +1,18 @@
 {
-  "version": "v1.0.3",
-  "notes": "超链接与网址拆分、浅色拨打提示修复、Win10启动加固、密码校验与按钮间距、开关与窗口记忆、设置页对齐",
-  "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
-  "sha256": "bb238db74a7e703e0896e3ce8180e03549caaf680d03825d2d8d79fa8b5df32a",
-  "size": 44043915,
+  "version": "v1.0.5",
+  "notes": "设置页标题居中去蓝竖条；Gitee 主推送+分片下载、GitHub/jsDelivr 与局域网备用多线更新",
+  "url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
+  "github_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
+  "chunks": [
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part01",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part02",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part03",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part04",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
+  ],
+  "sha256": "f5c68423976bcc43b16b384e2dc4d415588b940380358ff1e7aba12fee9e92a7",
+  "size": 44046551,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 12:30:20"
+  "published_at": "2026-12-25 18:28:52"
 }

@@ -46,11 +46,12 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.3"
+VERSION = "v1.0.5"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
-DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
+DEFAULT_UPDATE_URL = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
+GITHUB_UPDATE_URL = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 MAX_LOGS = 400
 DEFAULT_MAX_ITEMS = 30
 PREVIEW_SAMPLE = 10        # 试采目标：命中（匹配所选业务范围）10 家即停止
@@ -299,6 +300,7 @@ class Service76(object):
             "env_min_items": 1,
             "env_min_ratio": 0,
             "update_url": DEFAULT_UPDATE_URL,
+            "lan_update_url": "",
         }
 
     def _settings_path(self, data_dir=None):
@@ -846,7 +848,9 @@ class Service76(object):
             if "export_dir" in payload and payload.get("export_dir"):
                 st["export_dir"] = _public_dir(str(payload["export_dir"]).strip())
             if "update_url" in payload:
-                st["update_url"] = str(payload.get("update_url") or "").strip()
+                st["update_url"] = str(payload.get("update_url") or "").strip() or DEFAULT_UPDATE_URL
+            if "lan_update_url" in payload:
+                st["lan_update_url"] = str(payload.get("lan_update_url") or "").strip()
             if "storage_configured" in payload:
                 st["storage_configured"] = bool(payload["storage_configured"])
             self.settings = st
@@ -2456,29 +2460,94 @@ class Service76(object):
     def _update_base(self):
         return str(self.settings.get("update_url") or "").strip().rstrip("/")
 
+    def _lan_base(self):
+        return str(self.settings.get("lan_update_url") or "").strip().rstrip("/\\")
+
+    @staticmethod
+    def _is_local_dir(path):
+        return bool(path) and (path.startswith("\\\\") or path.startswith("//") or
+                               (len(path) > 1 and path[1] == ":"))
+
+    def _fetch_bytes(self, url, timeout=(5, 30)):
+        """读取 HTTP/HTTPS 或局域网 UNC 文件内容。"""
+        if self._is_local_dir(url):
+            with open(url, "rb") as f:
+                return f.read()
+        r = requests.get(url, timeout=timeout, headers={"Cache-Control": "no-cache"})
+        r.raise_for_status()
+        return r.content
+
+    def _stream_to(self, url, dst):
+        """下载 HTTP/HTTPS 或复制局域网 UNC 文件到目标路径。"""
+        if self._is_local_dir(url):
+            shutil.copyfile(url, dst)
+            return
+        with requests.get(url, stream=True, timeout=(5, 60)) as r:
+            r.raise_for_status()
+            with open(dst, "wb") as f:
+                for chunk in r.iter_content(256 * 1024):
+                    if chunk:
+                        f.write(chunk)
+
+    def _version_manifest(self, base):
+        """多线更新清单：Gitee 主源 → GitHub/jsDelivr/API → 局域网备用源。"""
+        ts = int(time.time())
+        urls = []
+        if base:
+            if self._is_local_dir(base):
+                urls.append(os.path.join(base, "version.json"))
+            else:
+                urls.append(base + "/version.json?t=%d" % ts)
+        gitee = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
+        github = GITHUB_UPDATE_URL
+        if base and "gitee.com" in base:
+            urls += [github + "/version.json?t=%d" % ts,
+                     "https://cdn.jsdelivr.net/gh/77EvenChan/kdzs@main/version.json?t=%d" % ts,
+                     "https://api.github.com/repos/77EvenChan/kdzs/contents/version.json?t=%d" % ts]
+        else:
+            urls += [gitee + "/version.json?t=%d" % ts,
+                     "https://cdn.jsdelivr.net/gh/77EvenChan/kdzs@main/version.json?t=%d" % ts,
+                     "https://api.github.com/repos/77EvenChan/kdzs/contents/version.json?t=%d" % ts]
+        lan = self._lan_base()
+        if lan:
+            urls.append(os.path.join(lan, "version.json") if self._is_local_dir(lan)
+                        else lan + "/version.json?t=%d" % ts)
+        last = ""
+        for u in dict.fromkeys(urls):
+            try:
+                raw = self._fetch_bytes(u, timeout=(5, 12))
+                data = json.loads(raw.decode("utf-8")) if raw else {}
+                if "api.github.com" in u and isinstance(data, dict) and data.get("content"):
+                    data = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+                if isinstance(data, dict) and data.get("version"):
+                    return data, ""
+                last = "清单格式异常"
+            except Exception as e:
+                last = str(e)[:120]
+        return None, last
+
     def check_update(self):
         base = self._update_base()
-        if not base:
+        if not base and not self._lan_base():
             return {"ok": True, "has_update": False, "configured": False,
-                    "message": "未配置更新源，请在「设置 → 更新源」填写 GitHub 更新源地址"}
+                    "message": "未配置更新源，请在「设置 → 更新源」填写 Gitee 或局域网地址"}
         try:
-            r = requests.get(base + "/version.json?t=%d" % int(time.time()),
-                             timeout=5, headers={"Cache-Control": "no-cache"})
-            if r.status_code != 200:
+            data, err = self._version_manifest(base)
+            if data is None:
                 return {"ok": False, "has_update": False, "configured": True,
-                        "error": "HTTP %s" % r.status_code,
-                        "message": "检查更新失败：HTTP %s" % r.status_code}
-            data = r.json() if r.content else {}
+                        "error": err, "message": "检查更新失败：%s" % str(err)[:80]}
             remote = str(data.get("version") or "").strip()
             u = str(data.get("url") or "").strip()
-            if u and not u.lower().startswith(("http://", "https://")):
+            if u and not u.lower().startswith(("http://", "https://")) and not self._is_local_dir(u):
                 u = base + "/" + u.lstrip("/")
             info = {
                 "ok": True, "configured": True, "version": remote,
                 "notes": str(data.get("notes") or "")[:300],
                 "url": u, "sha256": str(data.get("sha256") or "").strip().lower(),
                 "size": int(data.get("size") or 0),
-                "filename": str(data.get("filename") or os.path.basename(u) or "update.exe"),
+                "filename": str(data.get("filename") or os.path.basename(u) or "kdzs.exe"),
+                "chunks": data.get("chunks") if isinstance(data.get("chunks"), list) else [],
+                "source": base,
             }
             if remote and _ver_tuple(remote) > _ver_tuple(VERSION):
                 info["has_update"] = True
@@ -2492,48 +2561,61 @@ class Service76(object):
                     "error": str(e)[:160], "message": "检查更新失败：%s" % str(e)[:80]}
 
     def download_update(self, payload=None):
-        """下载更新包到临时目录并校验 SHA256，返回本地路径供 apply_update 使用。"""
+        """多线下载更新 exe：Gitee 分片 → 主源直连 → GitHub/LAN，逐项校验 SHA256。"""
         payload = payload or {}
         info = self.check_update()
         if not info.get("has_update"):
             return {"ok": False, "error": info.get("message") or "没有可用更新"}
         u = payload.get("url") or info.get("url") or ""
-        if not u.lower().startswith(("http://", "https://")):
-            return {"ok": False, "error": "更新包地址无效"}
-        name = os.path.basename(u.split("?")[0]) or "update.exe"
+        expect = str(payload.get("sha256") or info.get("sha256") or "").strip().lower()
+        name = os.path.basename(u.split("?")[0]) or "kdzs.exe"
         if not name.lower().endswith(".exe") or ".." in name:
-            return {"ok": False, "error": "更新包文件名无效"}
+            name = "kdzs.exe"
         out_dir = os.path.join(tempfile.gettempdir(), "kendu_updates")
         os.makedirs(out_dir, exist_ok=True)
         dst = os.path.join(out_dir, name)
         tmp = dst + ".part"
-        try:
-            with requests.get(u, stream=True, timeout=(5, 60)) as r:
-                r.raise_for_status()
-                with open(tmp, "wb") as f:
-                    for chunk in r.iter_content(256 * 1024):
-                        if chunk:
-                            f.write(chunk)
-            expect = str(payload.get("sha256") or info.get("sha256") or "").strip().lower()
-            if expect:
-                got = self._sha256_file(tmp)
-                if got != expect:
-                    try:
-                        os.remove(tmp)
-                    except Exception:
-                        pass
-                    return {"ok": False, "error": "更新包校验失败（SHA256 不匹配），已放弃安装"}
-            os.replace(tmp, dst)
-            self._log("更新包下载完成：%s（%d 字节）" % (name, os.path.getsize(dst)))
-            return {"ok": True, "path": dst, "version": info.get("version"),
-                    "notes": info.get("notes", ""), "size": os.path.getsize(dst)}
-        except Exception as e:
+        cands = []
+        chunks = info.get("chunks") or []
+        if chunks and all(isinstance(x, str) and x.lower().startswith("https://") for x in chunks):
+            cands.append(("chunks", chunks))
+        if u and (u.lower().startswith(("http://", "https://")) or self._is_local_dir(u)):
+            cands.append(("single", u))
+        lan = self._lan_base()
+        if lan:
+            cands.append(("single", os.path.join(lan, name) if self._is_local_dir(lan)
+                          else lan + "/" + name))
+        for alt in (GITHUB_UPDATE_URL + "/release/kdzs.exe",
+                    "https://github.com/77EvenChan/kdzs/raw/main/release/kdzs.exe"):
+            if alt not in [c[1] for c in cands if c[0] == "single"]:
+                cands.append(("single", alt))
+        last_err = ""
+        for kind, target in cands:
             try:
                 if os.path.isfile(tmp):
                     os.remove(tmp)
-            except Exception:
-                pass
-            return {"ok": False, "error": "下载更新包失败：%s" % str(e)[:160]}
+                if kind == "chunks":
+                    with open(tmp, "wb") as out:
+                        for cu in chunks:
+                            out.write(self._fetch_bytes(cu, timeout=(5, 45)))
+                else:
+                    self._stream_to(target, tmp)
+                if expect and self._sha256_file(tmp) != expect:
+                    last_err = "SHA256 不匹配"
+                    continue
+                os.replace(tmp, dst)
+                self._log("更新包下载完成：%s（%d 字节，来源 %s）" % (
+                    name, os.path.getsize(dst), "Gitee 分片" if kind == "chunks" else target[:80]))
+                return {"ok": True, "path": dst, "version": info.get("version"),
+                        "notes": info.get("notes", ""), "size": os.path.getsize(dst)}
+            except Exception as e:
+                last_err = str(e)[:120]
+                try:
+                    if os.path.isfile(tmp):
+                        os.remove(tmp)
+                except Exception:
+                    pass
+        return {"ok": False, "error": "下载更新包失败：%s" % last_err}
 
     def apply_update(self, payload=None):
         """单 exe 自更新：等待主进程退出 → 直接覆盖当前 exe → 重启，无需安装程序。"""

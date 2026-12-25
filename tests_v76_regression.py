@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.3 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.5 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.3")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.5")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -410,8 +410,12 @@ def test_units():
     check("unit.eng.无过时用户文案", not any(k in idx_html + css + open(
         os.path.join(HERE, "使用说明.txt"), encoding="utf-8").read() + open(
         os.path.join(HERE, "README.md"), encoding="utf-8").read()
-        for k in ("局域网", "macOS", "风格A", "风格B")))
-    check("unit.eng.更新源指向GitHub", "77EvenChan/kdzs" in v76_service.DEFAULT_UPDATE_URL)
+        for k in ("macOS", "风格A", "风格B")))
+    check("unit.eng.更新源指向Gitee主推送", "gitee.com/kenduzhushou/kenduzhushou" in v76_service.DEFAULT_UPDATE_URL
+          and "chunks" in json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8")))
+    check("unit.eng.多线更新实现", all(k in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read()
+          for k in ("_version_manifest", "_lan_base", "cdn.jsdelivr.net", "api.github.com"))
+          and os.path.isfile(os.path.join(HERE, "publish_lan.py")))
     check("unit.eng.窗口尺寸可记忆", "win_size" in open(
         os.path.join(HERE, "v76_service.py"), encoding="utf-8").read().split("allowed = (")[1].split(")")[0])
 
@@ -467,7 +471,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.3", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.3", j)
+    check("api.health.v1.0.5", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.5", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -577,13 +581,16 @@ def test_api():
     check("api.settings.enable_enrich", r.json().get("settings", {}).get("enable_enrich") is True)
     post("/api/v76/settings", {"enable_enrich": False})
 
-    # 更新检查（默认指向 GitHub 仓库）
-    post("/api/v76/settings", {"update_url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main"})
+    # 更新检查（Gitee 主源 + 多线回退）
+    post("/api/v76/settings", {"update_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"})
     r = post("/api/v76/check_update")
     j = r.json()
-    check("api.check_update.默认GitHub更新源", j.get("configured") is True and
-          ("raw.githubusercontent.com" in str(j.get("url", "")) or
-           "raw.githubusercontent.com" in str(j.get("error", ""))), j)
+    check("api.check_update.Gitee主源与多线回退", j.get("configured") is True and
+          ("gitee.com" in str(j.get("url", "")) or "gitee.com" in str(j.get("error", "")) or
+           "gitee.com" in str(j.get("source", ""))), j)
+    r = post("/api/v76/settings", {"lan_update_url": "\\192.168.1.10\\kdzs\\share"})
+    check("api.settings.局域网备用源", r.json().get("settings", {}).get("lan_update_url") == "\\192.168.1.10\\kdzs\\share")
+    post("/api/v76/settings", {"lan_update_url": ""})
 
     # 非法路径拒绝
     r = post("/api/v76/open_path", {"kind": "file", "path": "Z:\\__no_such_dir__\\nothing.xlsx"})
@@ -859,7 +866,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.3", "v1.0.3" in about_txt)
+            check("front.关于版本v1.0.5", "v1.0.5" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -924,7 +931,8 @@ def test_frontend():
                   pg.locator('#btnStop svg rect').count() == 1)
             pg.click('#railSettings'); pg.wait_for_timeout(200)
             upd_txt = pg.inner_text('#mSettings .st-pane[data-spane="update"]')
-            check("front.设置更新文案为GitHub", "GitHub" in upd_txt and "局域网" not in upd_txt)
+            check("front.设置为Gitee主+局域网备", "Gitee" in upd_txt and "局域网" in upd_txt
+                  and pg.locator("#setLanUpdateUrl").count() == 1)
             pg.click('.st-tab[data-stab="update"]'); pg.wait_for_timeout(200)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
             pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(700)
@@ -947,7 +955,9 @@ def test_frontend():
             check("front.浅色拨打提示非黑底", tip_bg == "rgb(255, 255, 255)", tip_bg)
             pg.click('#railSettings'); pg.wait_for_timeout(150)
             sub_align = pg.evaluate("()=>getComputedStyle(document.querySelector('#mSettings .msubtitle')).textAlign")
-            check("front.设置副标题左对齐", sub_align == "left", sub_align)
+            title_border = pg.evaluate("()=>getComputedStyle(document.querySelector('#mSettings .mtitle')).borderLeftWidth")
+            check("front.设置标题副标题居中且无蓝竖条", sub_align == "center" and title_border in ("0px", "0"),
+                  (sub_align, title_border))
             pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
             # 功能开关显示状态随设置恢复
             pg.evaluate("()=>fetch('/api/v76/settings',{method:'POST',headers:{'Content-Type':'application/json'},"
@@ -1099,7 +1109,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.3 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.5 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

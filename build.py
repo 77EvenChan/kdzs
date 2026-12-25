@@ -11,8 +11,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.0.6"
-NOTES = "exe位置解耦与无临时文件夹、密码表格与按钮修复、精简开关与窗口尺寸、关窗最小化到托盘、模块分组与文案精简"
+VERSION = "v1.0.7"
+NOTES = "密码操作精简为编辑+二次点击图标删除、表格居中、深色模式补齐、移除提交站点需求按钮"
 GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
 GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载

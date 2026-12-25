@@ -150,8 +150,8 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .pane.active{display:flex;animation:fadeIn var(--t1) var(--ease)}
 .tbl-wrap{flex:1;min-height:0;overflow:hidden}
 .tbl{width:100%;table-layout:fixed;border-collapse:collapse}
-.tbl th{height:36px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--ink-500);font-size:12.5px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tbl td{height:42px;padding:0 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow:hidden}
+.tbl th{height:36px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--surface-2);color:var(--ink-500);font-size:12.5px;font-weight:600;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td{height:42px;padding:0 10px;border-bottom:1px solid var(--line-soft);text-align:center;vertical-align:middle;overflow:hidden}
 .tbl tbody tr:hover{background:var(--row-hover)}
 .c-no{font-size:12.5px;color:var(--ink-400);font-variant-numeric:tabular-nums}
 .ent{font-size:13.5px;font-weight:500;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -369,12 +369,14 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .tbl-history td{height:44px;font-size:13px;padding:0 10px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap;font-variant-numeric:tabular-nums}
-.ops{white-space:nowrap;padding-left:8px;overflow:visible}
-.ops .tlink + .tlink{margin-left:12px}
+.ops{white-space:nowrap;padding-left:8px;overflow:visible;text-align:center}
 .tbl-vault td.ops{overflow:visible}
-.tbl-vault .ops .tlink{font-size:12.5px;padding:4px 6px;border-radius:var(--r-s)}
-.tbl-vault .ops .tlink:hover{background:var(--hover);text-decoration:none}
-.tbl-vault .ops [data-vact="del"]{color:var(--fail)}
+.tbl-vault .ops .v-op{display:inline-flex;align-items:center;justify-content:center;width:52px;height:24px;padding:0;border-radius:var(--r-s);font-size:12.5px}
+.tbl-vault .ops .v-op + .v-op{margin-left:10px}
+.tbl-vault .ops .v-op:hover{background:var(--hover);text-decoration:none}
+.tbl-vault .ops .v-del{color:var(--fail)}
+.tbl-vault .ops .v-del.armed{background:var(--fail-bg);color:var(--fail);font-weight:600}
+.tbl-vault .ops .v-del svg{width:14px;height:14px;display:block}
 .vault-pwd{cursor:pointer}
 .mfoot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 22px;padding-top:10px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--ink-500)}
 .modal-settings{width:min(940px,calc(100vw - 48px));max-height:min(680px,calc(100vh - 48px));padding-bottom:20px}
@@ -448,7 +450,7 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .tpl-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
 .tpl-form{gap:10px}
 .tf-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ab-top{display:flex;align-items:center;gap:10px;height:40px;padding:0 18px;background:var(--ink-900);color:#E2E8F0;font:12.5px/1 Consolas,monospace;letter-spacing:.05em}
+.ab-top{display:flex;align-items:center;gap:10px;height:40px;padding:0 18px;background:#111827;color:#E2E8F0;font:12.5px/1 Consolas,monospace;letter-spacing:.05em}
 .ab-code{color:#94A3B8}
 .ab-live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;color:#4ADE80}
 .ab-live i{width:7px;height:7px;border-radius:50%;background:#4ADE80}
@@ -456,7 +458,7 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .ab-x:hover{background:rgba(255,255,255,.12);color:#fff}
 .ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;background:var(--canvas)}
 .ab-plate,.ab-mods{border:1px solid var(--line);border-radius:var(--r-l);padding:20px}
-.ab-plate{background:var(--ink-900);color:#F8FAFC}
+.ab-plate{background:#111827;color:#F8FAFC}
 .ab-plate-tag{font:12px/1 Consolas,monospace;color:var(--accent);letter-spacing:.05em}
 .ab-name{margin-top:12px;font-size:24px;font-weight:600}
 .ab-ver{margin-top:6px;font-size:13px;color:#94A3B8}
@@ -687,3 +689,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .sf-row .btn-l2{flex:0 0 auto;height:32px;padding:0 14px}
 .sf-hint{font-size:12px;color:var(--ink-500);margin-top:10px}
 .sf-hint.err{color:var(--fail)}
+
+/* 深色模式：补齐硬编码浅色区块 */
+[data-theme="dark"] .pbtn{background:var(--surface-2);border-color:var(--line);color:var(--ink-900)}
+[data-theme="dark"] .btn-l1{color:#fff}
+[data-theme="dark"] .keys-nav{background:rgba(44,44,46,.92)}
+[data-theme="dark"] .kbd{background:rgba(255,255,255,.1);border-color:var(--line)}
+[data-theme="dark"] .plugins-mask{background:rgba(28,28,30,.72)}
+[data-theme="dark"] .tb-chip{background:rgba(255,255,255,.08)}
+[data-theme="dark"] .ab-top,[data-theme="dark"] .ab-plate{background:#111827;color:#F8FAFC}
+[data-theme="dark"] .tf-2 .ctl,[data-theme="dark"] .pf .ctl{background:var(--surface-2);color:var(--ink-900)}

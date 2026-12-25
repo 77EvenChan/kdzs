@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.6"
+VERSION = "v1.0.7"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90

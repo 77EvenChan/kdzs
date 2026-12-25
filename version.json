@@ -1,6 +1,6 @@
 {
-  "version": "v1.0.6",
-  "notes": "exe位置解耦与无临时文件夹、密码表格与按钮修复、精简开关与窗口尺寸、关窗最小化到托盘、模块分组与文案精简",
+  "version": "v1.0.7",
+  "notes": "密码操作精简为编辑+二次点击图标删除、表格居中、深色模式补齐、移除提交站点需求按钮",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -11,8 +11,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "b346712b0eaef83adc2bad0540c186ee1a551e359443304c400015c417b56e3c",
-  "size": 44046996,
+  "sha256": "99377e2fa2fa688e17392661ef021dffecc35fa81bd79cc153aab36c39fca2aa",
+  "size": 44049023,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 19:21:53"
+  "published_at": "2026-12-25 20:05:46"
 }

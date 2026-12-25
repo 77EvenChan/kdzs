@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.6 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.7 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.6")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.7")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -482,10 +482,13 @@ def test_api():
     def post(path, payload=None, timeout=20):
         return s.post(BASE + path, json=payload or {}, timeout=timeout)
 
+    # 隔离数据目录视为已配置（首次启动引导在前端专项检查中单独验证）
+    post("/api/v76/settings", {"storage_configured": True})
+
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.6", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.6", j)
+    check("api.health.v1.0.7", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.7", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -880,7 +883,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.6", "v1.0.6" in about_txt)
+            check("front.关于版本v1.0.7", "v1.0.7" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -924,11 +927,14 @@ def test_frontend():
             app7_src = open(os.path.join(HERE, "webui", "app7.js"), encoding="utf-8").read()
             css_src = open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()
             import re as _re
-            check("front.密码操作按钮间距", ".ops .tlink + .tlink{margin-left:12px}" in css_src
-                  and ".tbl-vault td.ops{overflow:visible}" in css_src
-                  and "width:196px" in open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read())
-            check("front.密码删除为明确文字", bool(_re.search(r'data-vact="del"[^>]*>删除<', app7_src))
-                  and "window.confirm(" in app7_src)
+            idx_src = open(os.path.join(HERE, "webui", "index.html"), encoding="utf-8").read()
+            check("front.密码操作仅编辑与删除", ".v-op{display:inline-flex" in css_src
+                  and "width:52px;height:24px" in css_src and "width:132px" in idx_src
+                  and "vaultDelArm" in app7_src and app7_src.count("window.confirm(") == 1)
+            check("front.表格文字水平垂直居中", ".tbl th{" in css_src and "text-align:center;vertical-align:middle" in css_src
+                  and ".tbl td{" in css_src)
+            check("front.无提交站点需求按钮", "btnNewTpl" not in idx_src and "tplForm" not in idx_src
+                  and "已记录需求" not in app7_src)
             pg.click('.rail-item[data-module="keys"]'); pg.wait_for_timeout(150)
             check("front.快捷键库模块", pg.locator("#mod-keys").is_visible() and pg.locator(".keys-row").count() >= 50)
             check("front.无禁用字眼", "同事" not in pg.inner_text("body"))
@@ -939,6 +945,18 @@ def test_frontend():
             check("front.就绪点绿色", pg.evaluate("()=>getComputedStyle(document.documentElement).getPropertyValue('--dot-idle').trim()") in ("#16A34A", "#30D158"))
             pg.click("#btnTheme"); pg.wait_for_timeout(120)
             check("front.深色主题全局生效", pg.evaluate("()=>document.documentElement.getAttribute('data-theme')==='dark' && getComputedStyle(document.querySelector('.cond')).backgroundColor!=='rgb(255, 255, 255)'"))
+            dark_check = pg.evaluate("""()=>{
+              var g=function(s){var e=document.querySelector(s);return e?getComputedStyle(e).backgroundColor:''};
+              return {pbtn:g('.pbtn'),keysnav:g('.keys-nav'),kdb:g('.kbd'),mask:g('.plugins-mask'),
+                      abplate:g('.ab-plate'),abtop:g('.ab-top')};
+            }""")
+            def _is_solid_light(v):
+                m = __import__("re").findall(r"[\d.]+", v)
+                if len(m) == 4 and float(m[3]) <= 0.25:
+                    return False
+                return ("255, 255, 255" in v or "244, 247, 251" in v or "235, 237, 242" in v)
+            all_dark = not any(_is_solid_light(v) for v in dark_check.values())
+            check("front.深色无硬编码浅色区块", all_dark, dark_check)
             pg.click("#btnTheme"); pg.wait_for_timeout(100)
             pg.click('.rail-item[data-module="plugins"]'); pg.wait_for_timeout(100)
             check("front.插件待开发为锁图标", pg.locator(".plugins-mask-ic svg rect").count() == 1)
@@ -1000,9 +1018,12 @@ def test_frontend():
             pg.locator('#vaultBody [data-vact="edit"]').first.click(); pg.wait_for_timeout(150)
             check("front.密码编辑按钮响应", pg.is_visible("#mVault") and "编辑" in pg.inner_text("#vaultTitle"))
             pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
-            pg.on("dialog", lambda d: d.accept())
-            pg.locator('#vaultBody [data-vact="del"]').first.click(); pg.wait_for_timeout(350)
-            check("front.密码删除按钮响应", pg.locator('#vaultBody [data-vact="del"]').count() == 0)
+            del_btn.click(); pg.wait_for_timeout(120)
+            w1 = del_btn.bounding_box()["width"]
+            check("front.密码删除首次点击变图标且尺寸不变", del_btn.locator("svg").count() == 1
+                  and abs(del_btn.bounding_box()["width"] - w1) < 0.5)
+            del_btn.click(); pg.wait_for_timeout(350)
+            check("front.密码删除二次点击生效", pg.locator('#vaultBody [data-vact="del"]').count() == 0)
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）
@@ -1142,7 +1163,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.6 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.7 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

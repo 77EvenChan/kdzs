@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.6 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.7 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -1727,7 +1727,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.6');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.7');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');
@@ -1829,21 +1829,6 @@
       openMaskModal($('#mSettings'), self);
     });
   });
-  var tplView = $('#tplView'), tplForm = $('#tplForm');
-  $('#btnNewTpl').addEventListener('click', function () {
-    tplView.classList.add('hidden');
-    tplForm.classList.remove('hidden');
-    $('#tfName').focus();
-  });
-  $('#btnTplBack').addEventListener('click', function () {
-    tplForm.classList.add('hidden');
-    tplView.classList.remove('hidden');
-  });
-  tplForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    toast('已记录需求，我们会尽快评估该站点');
-  });
-
   /* ================= 12. 文本清洗（保留格式 + 仅清理勾选项） ================= */
   var SAMPLE_HTML = [
     '<h3 style="color:#c00000;background-color:#fff2cc;font-family:宋体;font-size:18px">【招标公告】青岛市生态环境局环境监测能力提升项目公开招标公告</h3>',
@@ -2646,7 +2631,8 @@
   });
 
   /* ================= 12.5 密码管理 ================= */
-  var vaultItems = [], vaultShowAll = false, vaultShown = {}, vaultEditId = null;
+  var vaultItems = [], vaultShowAll = false, vaultShown = {}, vaultEditId = null, vaultDelArm = null, vaultDelTimer = null;
+  var ICON_TRASH = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 4.4h10.4M6 4.4V3.2c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v1.2"/><path d="M4.2 4.4l.6 8.2c0 .5.4.9.9.9h5.2c.5 0 .9-.4.9-.9l.6-8.2"/><path d="M6.6 7v4M9.4 7v4"/></svg>';
   function loadVault() {
     apiGet('/vault').then(function (r) {
       vaultItems = (r && r.items) || [];
@@ -2674,10 +2660,11 @@
         '<td class="vault-pwd" data-show="' + (shown ? 1 : 0) + '" data-vact="toggle" data-id="' + x.id + '" title="点击切换显示">' + pwd + '</td>' +
         '<td class="ct" title="' + esc(x.note) + '">' + esc(x.note || '—') + '</td>' +
         '<td class="ops">' +
-        '<button class="tlink" type="button" data-vact="copyuser" data-id="' + x.id + '" title="复制账号">账号</button>' +
-        '<button class="tlink" type="button" data-vact="copypass" data-id="' + x.id + '" title="复制密码">密码</button>' +
-        '<button class="tlink" type="button" data-vact="edit" data-id="' + x.id + '">编辑</button>' +
-        '<button class="tlink" type="button" data-vact="del" data-id="' + x.id + '">删除</button>' +
+        '<button class="tlink v-op" type="button" data-vact="edit" data-id="' + x.id + '">编辑</button>' +
+        '<button class="tlink v-op v-del' + (vaultDelArm === String(x.id) ? ' armed' : '') +
+        '" type="button" data-vact="del" data-id="' + x.id + '" title="' +
+        (vaultDelArm === String(x.id) ? '再次点击确认删除' : '删除') + '">' +
+        (vaultDelArm === String(x.id) ? ICON_TRASH : '删除') + '</button>' +
         '</td></tr>';
     }).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="es-t">无记录</div><div class="es-s">点「＋ 新增」添加</div></div></td></tr>';
   }
@@ -2733,7 +2720,20 @@
     } else if (act === 'edit') {
       openVaultEdit(item);
     } else if (act === 'del') {
-      if (!window.confirm('确定删除「' + (item.site || '') + '」这条密码记录？此操作不可撤销。')) return;
+      if (vaultDelArm !== String(id)) {
+        vaultDelArm = String(id);
+        $$('#vaultBody [data-vact="del"]').forEach(function (b) {
+          b.classList.remove('armed'); b.innerHTML = '删除'; b.title = '删除';
+        });
+        el.classList.add('armed');
+        el.innerHTML = ICON_TRASH;
+        el.title = '再次点击确认删除';
+        clearTimeout(vaultDelTimer);
+        vaultDelTimer = setTimeout(function () { vaultDelArm = null; renderVault(); }, 3000);
+        return;
+      }
+      vaultDelArm = null;
+      clearTimeout(vaultDelTimer);
       apiPost('/vault/delete', { id: item.id }).then(function (r) {
         if (r && r.ok) { loadVault(); toast('已删除密码记录'); }
         else toast((r && r.error) || '删除失败');

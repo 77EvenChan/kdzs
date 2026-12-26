@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.8 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.0.9 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -1727,7 +1727,7 @@
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.8');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.9');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '功能优化与问题修复';
         $('#upStatus').classList.add('hidden');

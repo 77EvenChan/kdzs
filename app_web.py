@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.0.8 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.0.9 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
@@ -30,7 +30,7 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.0.8"
+VERSION = "v1.0.9"
 MIN_WIN_W = 1020
 MIN_WIN_H = 680
 STARTUP_LOG = os.path.join(tempfile.gettempdir(), "kdzs_startup.log")
@@ -1299,6 +1299,43 @@ def _show_app_window(proc):
     return False
 
 
+def _device_profile():
+    """识别笔记本/台式与显示器等级，返回 (is_laptop, monitor_tier, ww_dip, wh_dip, scale, wx, wy, ww, wh)。"""
+    wx, wy, ww, wh = _work_area()
+    try:
+        import ctypes
+        dpi = int(ctypes.windll.user32.GetDpiForSystem() or 96)
+    except Exception:
+        dpi = 96
+    scale = max(1.0, dpi / 96.0)
+    ww_dip, wh_dip = int(round(ww / scale)), int(round(wh / scale))
+
+    is_laptop = False
+    try:
+        import win32com.client
+        cs = win32com.client.GetObject("winmgmts:\\\\.\\root\\cimv2").Win32_ComputerSystem
+        is_laptop = int(cs.PCSystemType) in (2, 3, 8)  # Mobile / Tablet / Maximum
+    except Exception:
+        pass
+    # 显示器等级：逻辑分辨率 >=1600x900 或物理 >=2560x1440 视为高级显示器
+    monitor = "high" if (ww_dip >= 1600 and wh_dip >= 900) or (ww >= 2560 and wh >= 1440) else "standard"
+    return is_laptop, monitor, ww_dip, wh_dip, scale, wx, wy, ww, wh
+
+
+def _default_window_size(prof):
+    """笔记本默认 1120px；台式按显示器等级放大；始终不低于最小尺寸。"""
+    is_laptop, monitor, ww_dip, wh_dip, _scale, *_rest = prof
+    avail_w = max(MIN_WIN_W, ww_dip - 32)
+    avail_h = max(MIN_WIN_H, wh_dip - 72)
+    if is_laptop:
+        target_w, target_h = 1120, 700
+    elif monitor == "high":
+        target_w, target_h = 1480, 920
+    else:
+        target_w, target_h = 1280, 820
+    return int(min(avail_w, max(MIN_WIN_W, target_w))), int(min(avail_h, max(MIN_WIN_H, target_h)))
+
+
 def launch_desktop():
     """本地服务 + 单窗口常驻托盘：关窗只收起窗口，右键退出才结束进程。"""
     global BROWSER_PROC, HTTP_SERVER
@@ -1333,18 +1370,11 @@ def launch_desktop():
             if _show_app_window(proc_box[0]):
                 return
         import v76_service
-        wx, wy, ww, wh = _work_area()
-        try:
-            import ctypes
-            dpi = int(ctypes.windll.user32.GetDpiForSystem() or 96)
-        except Exception:
-            dpi = 96
-        scale = max(1.0, dpi / 96.0)
-        ww_dip, wh_dip = int(round(ww / scale)), int(round(wh / scale))
+        prof = _device_profile()
+        is_laptop, monitor, ww_dip, wh_dip, scale, wx, wy, ww, wh = prof
         avail_w = max(MIN_WIN_W, ww_dip - 32)
         avail_h = max(MIN_WIN_H, wh_dip - 72)
-        win_w = int(min(avail_w, max(MIN_WIN_W, min(1240, ww_dip * 0.78))))
-        win_h = int(min(avail_h, max(MIN_WIN_H, min(820, wh_dip * 0.80))))
+        win_w, win_h = _default_window_size(prof)
         try:
             ws = (v76_service.get_service().get_ui_state().get("state") or {}).get("win_size")
             if isinstance(ws, list) and len(ws) == 2:
@@ -1354,6 +1384,8 @@ def launch_desktop():
                     win_h = max(MIN_WIN_H, min(avail_h, h0))
         except Exception:
             pass
+        boot_log("window profile laptop=%s monitor=%s screen=%dx%d size=%dx%d" % (
+            is_laptop, monitor, ww_dip, wh_dip, win_w, win_h))
         px = wx + max(0, (ww - int(round(win_w * scale))) // 2)
         py = wy + max(0, (wh - int(round(win_h * scale))) // 2)
         profile = tempfile.mkdtemp(prefix="kendu_ui_")

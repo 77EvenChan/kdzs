@@ -1,6 +1,6 @@
 {
-  "version": "v1.0.8",
-  "notes": "边界测试修复：拒绝非整数线程/重试与空数据目录；新增 72 项边界测试套件",
+  "version": "v1.0.9",
+  "notes": "窗口按设备自适应：笔记本默认 1120px、台式高级显示器放大，保留最小尺寸与记忆",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -11,8 +11,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "658640584fde0450d040596ada7258a53b6251fa23a76cdbe3d1529269413bc8",
-  "size": 44048481,
+  "sha256": "c74e1a3dbcfa33b07935f204e87285d1362e3145e073d186102032e868d33870",
+  "size": 47640532,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-25 20:17:29"
+  "published_at": "2026-12-26 08:35:54"
 }

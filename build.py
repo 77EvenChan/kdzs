@@ -11,8 +11,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.0.8"
-NOTES = "边界测试修复：拒绝非整数线程/重试与空数据目录；新增 72 项边界测试套件"
+VERSION = "v1.0.9"
+NOTES = "窗口按设备自适应：笔记本默认 1120px、台式高级显示器放大，保留最小尺寸与记忆"
 GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
 GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载

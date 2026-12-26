@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.8 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.0.9 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.8")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.9")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -399,7 +399,20 @@ def test_units():
           and _dd.endswith(os.path.join("肯度助手", "data"))
           and os.path.dirname(_dd) != os.path.dirname(os.path.abspath(sys.argv[0])))
     check("unit.eng.窗口最小尺寸下限", app_web.MIN_WIN_W == 1020 and app_web.MIN_WIN_H == 680
-          and "_enforce_min_window" in aw and "min(1240, ww_dip * 0.78)" in aw)
+          and "_enforce_min_window" in aw and "def _device_profile" in aw)
+    # 设备自适应窗口尺寸（笔记本 1120，台式按显示器等级放大，保留下限）
+    p_lap = (True, "standard", 1366, 768, 1.0, 0, 0, 1366, 768)
+    p_lap_hi = (True, "high", 1920, 1080, 1.0, 0, 0, 1920, 1080)
+    p_desk = (False, "standard", 1440, 900, 1.0, 0, 0, 1440, 900)
+    p_desk_hi = (False, "high", 1920, 1080, 1.0, 0, 0, 1920, 1080)
+    p_small = (True, "standard", 1024, 600, 1.0, 0, 0, 1024, 600)
+    check("unit.win.笔记本默认1120", app_web._default_window_size(p_lap)[0] == 1120 and
+          app_web._default_window_size(p_lap_hi)[0] == 1120, app_web._default_window_size(p_lap))
+    check("unit.win.台式高级显示器更大", app_web._default_window_size(p_desk_hi) == (1480, 920) and
+          app_web._default_window_size(p_desk_hi)[0] > app_web._default_window_size(p_desk)[0] > 1120,
+          (app_web._default_window_size(p_desk), app_web._default_window_size(p_desk_hi)))
+    check("unit.win.小屏不低于下限", app_web._default_window_size(p_small) == (1020, 680),
+          app_web._default_window_size(p_small))
     check("unit.eng.关窗最小化到托盘", "on_show=open_window" in aw and "def quit_app" in aw
           and "while not tray_stop.is_set()" in aw and "window closed -> stay in tray" in aw)
     check("unit.eng.开关精简与模块分组", ".sw{position:relative;display:inline-block;flex:0 0 34px;width:34px;height:18px" in open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read()
@@ -488,7 +501,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.8", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.8", j)
+    check("api.health.v1.0.9", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.9", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -883,7 +896,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.8", "v1.0.8" in about_txt)
+            check("front.关于版本v1.0.9", "v1.0.9" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -1163,7 +1176,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.8 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.0.9 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

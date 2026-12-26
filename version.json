@@ -1,0 +1,19 @@
+{
+  "version": "v1.3.2",
+  "force": true,
+  "notes": "更新器运行时目录隔离与重启重试，修复找不到 python313.dll",
+  "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/release/release/kdzs.exe",
+  "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/kdzs.exe",
+  "chunks": [
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part01",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part02",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part03",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part04",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part05",
+    "https://gitee.com/kenduzhushou/kenduzhushou/raw/release/release/chunks/kdzs.exe.part06"
+  ],
+  "sha256": "8ac1bf656708074a614204cd05cb32384dfb6c6d7b311f551b07cbf5a447f8bf",
+  "size": 47645543,
+  "filename": "kdzs.exe",
+  "published_at": "2026-12-26 11:21:31"
+}

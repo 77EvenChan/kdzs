@@ -74,6 +74,7 @@ def main():
         print("[check] OK: 全量回归测试", flush=True)
     if args.boundary:
         run([PY, os.path.join(HERE, "tests_boundary.py")], "边界测试套件")
+        run([PY, os.path.join(HERE, "tests_force_update.py")], "覆盖脚本边界测试")
     print("[check] 全部通过，耗时 %.1fs" % (time.time() - t0), flush=True)
 
 

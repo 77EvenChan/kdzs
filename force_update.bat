@@ -49,7 +49,7 @@ if exist "%PS%" del /q "%PS%" >nul 2>&1
 >>"%PS%" echo Write-Host ('Updated to ' + $manifest.version + '. Existing data kept.')
 echo Kendo Assistant updater - please wait, do not close this window...
 echo If you dragged an exe onto this file, keep this window open until it finishes.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%PS%" %1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PS%" "%~1"
 set "RC=%ERRORLEVEL%"
 if exist "%PS%" del /q "%PS%" >nul 2>&1
 if "%RC%"=="0" (echo Update finished.) else (echo Update failed, please try again.)

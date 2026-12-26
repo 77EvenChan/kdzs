@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.3.1"
+VERSION = "v1.3.2"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -2731,13 +2731,9 @@ class Service76(object):
                 "for($i=0;$i -lt 120;$i++){try{$h=[System.Diagnostics.Process]::GetProcessById($p);"
                 "$h.WaitForExit(250)|Out-Null;if($h.HasExited){break}}catch{break}}\r\n"
                 "W 'old process exited'\r\n"
-                "$oldTemp=$env:TEMP\r\n"
                 "$appName=-join([char]0x80AF,[char]0x5EA6,[char]0x52A9,[char]0x624B)\r\n"
                 "$rt=Join-Path $env:LOCALAPPDATA (Join-Path $appName '_runtime')\r\n"
-                "try{New-Item -ItemType Directory -Force -Path $rt | Out-Null;"
-                "Get-ChildItem -LiteralPath $oldTemp -Directory -Filter '_MEI*' -ErrorAction SilentlyContinue |"
-                "Where-Object {$_.LastWriteTime -lt (Get-Date).AddDays(-1)} |"
-                "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue}catch{W ('cleanup: '+$_.Exception.Message)}\r\n"
+                "try{New-Item -ItemType Directory -Force -Path $rt | Out-Null}catch{W ('runtime dir: '+$_.Exception.Message)}\r\n"
                 "$env:TEMP=$rt;$env:TMP=$rt\r\n"
                 "for($i=0;$i -lt 12;$i++){try{Copy-Item -LiteralPath $src -Destination $dst -Force -ErrorAction Stop;"
                 "if((Get-Item -LiteralPath $dst).Length -ne (Get-Item -LiteralPath $src).Length){throw 'size mismatch'};"

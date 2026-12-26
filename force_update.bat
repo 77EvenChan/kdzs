@@ -7,7 +7,8 @@ if exist "%PS%" del /q "%PS%" >nul 2>&1
 >>"%PS%" echo $app = -join ([char]0x80AF,[char]0x5EA6,[char]0x52A9,[char]0x624B)
 >>"%PS%" echo $Target = '%~1'
 >>"%PS%" echo if (-not $Target) { $p = Get-Process -Name $app -ErrorAction SilentlyContinue ^| Select-Object -First 1; if ($p) { $Target = $p.Path } }
->>"%PS%" echo if (-not $Target -or -not (Test-Path -LiteralPath $Target)) { Write-Host 'Drag the old exe onto force_update.bat, or run while it is open.'; exit 1 }
+>>"%PS%" echo if (-not $Target) { $batDir = '%~dp0'; $desk = Join-Path $env:USERPROFILE 'Desktop'; foreach ($c in @((Join-Path $batDir ($app + '.exe')), (Join-Path $desk ($app + '.exe')))) { if ($c -and (Test-Path -LiteralPath $c)) { $Target = $c; break } } }
+>>"%PS%" echo if (-not $Target -or -not (Test-Path -LiteralPath $Target)) { Write-Host ('Cannot find ' + $app + '.exe. Put this bat beside the exe or drag the exe onto it.'); exit 1 }
 >>"%PS%" echo $tmp = Join-Path $env:TEMP 'kdzs_force_update'
 >>"%PS%" echo New-Item -ItemType Directory -Force -Path $tmp ^| Out-Null
 >>"%PS%" echo $ts = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()

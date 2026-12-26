@@ -366,13 +366,13 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .mx{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border:0;border-radius:var(--r-m);background:transparent;color:var(--ink-500)}
 .mx:hover{background:var(--hover);color:var(--ink-900)}
 .mx svg{width:16px;height:16px}
-.modal-history{width:min(1080px,calc(100vw - 48px));max-height:min(660px,calc(100vh - 48px));padding-bottom:16px}
+.modal-history{width:min(1080px,calc(100vw - 48px));height:auto;max-height:min(660px,calc(100vh - 48px));padding-bottom:16px}
 .msub{flex:0 0 auto;padding:0 22px 10px;font-size:12.5px;color:var(--ink-500)}
 .hist-bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:0 22px 10px}
 .hist-bar .hist-search{width:240px;height:34px;font-size:13px}
 .hist-bar .hist-status{width:124px;height:34px;font-size:13px}
 .hist-bar .tlink{margin-left:auto}
-.htable{flex:1;min-height:0;max-height:min(460px,calc(100vh - 240px));overflow:auto;padding:0 22px}
+.htable{flex:0 1 auto;min-height:0;height:auto;max-height:min(460px,calc(100vh - 240px));overflow:auto;padding:0 22px}
 .tbl-history th{height:34px}
 .tbl-history td{height:44px;font-size:13px;padding:0 10px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -414,9 +414,9 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .sw-d{font-size:12.5px;color:var(--ink-500)}
 .sw{position:relative;display:inline-block;flex:0 0 34px;width:34px;height:18px;cursor:pointer}
 .sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.sw-ui{display:block;width:34px;height:18px;border-radius:var(--r-pill);background:var(--line);transition:background var(--t2)}
-.sw-ui::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform var(--t2)}
-.sw input:checked ~ .sw-ui{background:var(--brand)}
+.sw-ui{display:block;width:34px;height:18px;border-radius:10px;background:var(--line);transition:background .18s ease}
+.sw-ui::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:7px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform .2s cubic-bezier(.34,1.4,.64,1)}
+.sw input:checked ~ .sw-ui{background:var(--ok)}
 .sw input:checked ~ .sw-ui::after{transform:translateX(16px)}
 .co-body,.scope-body,.update-body{padding:8px 22px 22px}
 .co-note{font-size:13px;line-height:1.75;color:var(--ink-500);margin:0 0 16px}
@@ -723,3 +723,45 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+
+/* 过渡再优化：更快、更轻、线性无顿挫 */
+.mask{animation:fadeIn .13s ease-out;backdrop-filter:blur(2px)}
+.modal{animation:modalIn .18s cubic-bezier(.2,.9,.3,1)}
+.mpage.active{animation:pageIn .16s cubic-bezier(.2,.9,.3,1)}
+.float{animation:floatIn .14s cubic-bezier(.2,.9,.3,1)}
+.btn-l1:active,.btn-l2:active,.tb-menu:active{transform:scale(.985)}
+.btn-l1,.btn-l2,.tb-menu{transition:background .12s ease,transform .1s ease,box-shadow .12s ease}
+.tb-update{animation:tbTip .26s cubic-bezier(.2,.9,.3,1)}
+
+/* 关于页 · 中国风（宣纸 / 墨色 / 朱印 / 云纹） */
+.about-cn{width:min(640px,calc(100vw - 48px));border:1px solid #C9B99B;border-radius:8px;background:#F6F1E6;color:#2B2620;box-shadow:0 18px 50px rgba(43,38,32,.22)}
+.about-cn .ab-top{background:#23201C;color:#E9DFCB;border-bottom:1px solid #8C2D22}
+.about-cn .ab-code{font-family:"KaiTi","STKaiti","Songti SC",serif;letter-spacing:.14em;color:#E9DFCB}
+.about-cn .ab-live{color:#7FC79A}
+.about-cn .ab-live i{background:#7FC79A}
+.about-cn .ab-x{color:#C9B99B}
+.about-cn .ab-scroll{padding:18px 20px 6px;background:radial-gradient(circle at 12% 10%,rgba(140,45,34,.05),transparent 38%),#F6F1E6}
+.about-cn .ab-grid{display:flex;gap:16px;padding:0;background:transparent}
+.about-cn .ab-plate{position:relative;flex:1;min-height:230px;padding:20px 22px;border:1px solid #C9B99B;border-radius:4px;background:#FBF8F0;color:#2B2620;overflow:hidden}
+.about-cn .ab-plate::before{content:"";position:absolute;inset:5px;border:1px solid rgba(140,45,34,.25);border-radius:2px;pointer-events:none}
+.about-cn .ab-seal{position:absolute;right:16px;top:16px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:2px solid #8C2D22;border-radius:4px;color:#8C2D22;font:bold 15px/1.15 "KaiTi","STKaiti",serif;text-align:center;letter-spacing:0;opacity:.9;transform:rotate(-4deg)}
+.about-cn .ab-plate-tag{font:12px/1 "KaiTi","STKaiti",serif;color:#8C2D22;letter-spacing:.18em}
+.about-cn .ab-name{margin-top:16px;font:36px/1.25 "KaiTi","STKaiti","Songti SC","SimSun",serif;font-weight:700;color:#23201C;letter-spacing:.16em}
+.about-cn .ab-ver{margin-top:8px;font-size:12.5px;color:#6B6053}
+.about-cn .ab-badge{background:#8C2D22;color:#FBF8F0;font-size:11px;letter-spacing:.06em}
+.about-cn .ab-line{margin-top:14px;font:13px/1.9 "Songti SC","SimSun",serif;color:#4A4238}
+.about-cn .ab-wave{position:absolute;left:16px;bottom:12px;width:180px;color:#B8A98E}
+.about-cn .ab-mods{width:235px;flex:0 0 235px;display:flex;flex-direction:column;justify-content:center;padding:10px 4px;background:transparent;border:0}
+.about-cn .ab-mod{grid-template-columns:30px 1fr;padding:12px 0;border-bottom:1px dashed #C9B99B}
+.about-cn .ab-mod span{font:16px "KaiTi","STKaiti",serif;color:#8C2D22}
+.about-cn .ab-mod b{font:15px "Songti SC","SimSun",serif;color:#23201C}
+.about-cn .ab-mod em{font:12px/1.5 "Songti SC","SimSun",serif;color:#6B6053}
+.about-cn .ab-foot{margin:0 20px;padding:12px 0 16px;border-top:1px solid #C9B99B;color:#6B6053}
+.about-cn .ab-btn{height:30px;padding:0 14px;border:1px solid #8C2D22;border-radius:3px;background:#8C2D22;color:#FBF8F0;font:12.5px "Songti SC","SimSun",serif;letter-spacing:.08em}
+.about-cn .ab-btn:hover{background:#A4382A}
+[data-theme="dark"] .about-cn{background:#24211D;border-color:#4B4439;color:#E9DFCB}
+[data-theme="dark"] .about-cn .ab-scroll{background:#24211D}
+[data-theme="dark"] .about-cn .ab-plate{background:#2C2823;border-color:#4B4439;color:#E9DFCB}
+[data-theme="dark"] .about-cn .ab-name,[data-theme="dark"] .about-cn .ab-line,[data-theme="dark"] .about-cn .ab-mod b{color:#E9DFCB}
+[data-theme="dark"] .about-cn .ab-ver,[data-theme="dark"] .about-cn .ab-mod em,[data-theme="dark"] .about-cn .ab-foot{color:#A89E8C}
+[data-theme="dark"] .about-cn .ab-mods{border-color:#4B4439}

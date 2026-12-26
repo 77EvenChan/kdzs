@@ -11,8 +11,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.2.0"
-NOTES = "顶栏可关闭更新提示条、老版本一键覆盖升级脚本、设置迁移保真、动画优化与签名钩子"
+VERSION = "v1.3.0"
+NOTES = "任务历史空白修复、单文件覆盖脚本、非系统盘默认数据与迁移、其他菜单收纳、绿色圆角开关、中国风关于页"
 GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
 GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载
@@ -88,16 +88,26 @@ def write_version(exe_path):
 
 
 def sign_exe(path):
-    """存在代码签名证书时自动做 Authenticode SHA256 签名（无证书则跳过）。"""
-    pfx = os.environ.get("KDZS_SIGN_PFX") or os.path.join(HERE, "sign_cert.pfx")
-    if not os.path.isfile(pfx):
-        print("[build] 未找到代码签名证书，跳过签名（360 误报需 OV/EV 证书或 360 白名单）", flush=True)
-        return
-    pwd = os.environ.get("KDZS_SIGN_PWD", "")
+    """存在代码签名证书时自动做 Authenticode SHA256 签名（无证书则跳过）。
+
+    2023-06 后新证书私钥必须存于硬件令牌/HSM/云签名，无法导出 .pfx：
+    - 硬件令牌/云签名：设置 KDZS_SIGN_THUMB=<证书指纹> 后运行 build.py
+    - 旧版 .pfx：放入 sign_cert.pfx 或设置 KDZS_SIGN_PFX
+    """
     stamp = os.environ.get("KDZS_SIGN_TS", "http://timestamp.digicert.com")
-    cmd = ["signtool", "sign", "/f", pfx, "/tr", stamp, "/td", "sha256", "/fd", "sha256"]
-    if pwd:
-        cmd += ["/p", pwd]
+    cmd = ["signtool", "sign", "/tr", stamp, "/td", "sha256", "/fd", "sha256"]
+    thumb = os.environ.get("KDZS_SIGN_THUMB", "").strip()
+    pfx = os.environ.get("KDZS_SIGN_PFX") or os.path.join(HERE, "sign_cert.pfx")
+    if thumb:
+        cmd += ["/sha1", thumb]
+    elif os.path.isfile(pfx):
+        cmd += ["/f", pfx]
+        pwd = os.environ.get("KDZS_SIGN_PWD", "")
+        if pwd:
+            cmd += ["/p", pwd]
+    else:
+        print("[build] 未配置代码签名证书，跳过签名（需 OV/EV 证书或 360 白名单）", flush=True)
+        return
     cmd.append(path)
     run(cmd, "Authenticode 数字签名")
 

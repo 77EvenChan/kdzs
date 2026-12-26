@@ -152,6 +152,33 @@ def test_api_boundary():
     r = post("/api/v76/update/apply", {"path": r"C:\Windows\notepad.exe"})
     check("net.非法更新路径拒绝", r.json().get("ok") is False and "临时目录" in r.json().get("error", ""))
 
+    # --- 数据目录迁移边界 ---
+    old = os.path.join(DATA, "mig_old")
+    new = os.path.join(DATA, "mig_new")
+    post("/api/v76/settings", {"data_dir": old, "export_dir": os.path.join(old, "exports")})
+    os.makedirs(os.path.join(old, "db"), exist_ok=True)
+    with open(os.path.join(old, "db", "probe.dat"), "wb") as f:
+        f.write(b"sqlite-probe")
+    with open(os.path.join(old, "marker.txt"), "w", encoding="utf-8") as f:
+        f.write("keep")
+    with open(os.path.join(old, "settings.json"), "w", encoding="utf-8") as f:
+        json.dump({"data_dir": old, "export_dir": os.path.join(old, "exports"),
+                   "storage_configured": True, "sound": True}, f)
+    post("/api/v76/settings", {"sound": True})
+    r = post("/api/v76/storage_setup", {"data_dir": new, "export_dir": os.path.join(new, "exports")})
+    check("mig.切换目录成功", r.json().get("ok") is True and r.json()["settings"]["data_dir"] == new)
+    check("mig.文件与数据库完整迁移", os.path.isfile(os.path.join(new, "marker.txt")) and
+          os.path.isfile(os.path.join(new, "db", "probe.dat")) and
+          open(os.path.join(new, "marker.txt"), encoding="utf-8").read() == "keep")
+    ns = json.load(open(os.path.join(new, "settings.json"), encoding="utf-8"))
+    check("mig.迁移后设置与路径修正", ns.get("data_dir") == new and ns.get("sound") is True and
+          ns.get("export_dir") == os.path.join(new, "exports"), ns)
+    r = post("/api/v76/storage_setup", {"data_dir": new, "export_dir": os.path.join(new, "exports")})
+    check("mig.同目录重复切换幂等", r.json().get("ok") is True)
+    r = post("/api/v76/storage_setup", {"data_dir": "Z:////__no_such__////data", "export_dir": os.path.join(new, "exports")})
+    check("mig.不可写目标拒绝", r.json().get("ok") is False)
+    post("/api/v76/settings", {"data_dir": DATA, "export_dir": os.path.join(DATA, "exports")})
+
     # --- 历史脏数据边界 ---
     import sqlite3
     con = sqlite3.connect(os.path.join(DATA, "db", "app.db"))
@@ -277,6 +304,29 @@ def test_frontend_boundary():
         pg.wait_for_timeout(3200)
         check("front.删除图标超时复原", btn.locator("svg").count() == 0 and btn.inner_text() == "删除")
         post("/api/v76/vault/delete", {"id": get("/api/v76/vault").json()["items"][0]["id"]})
+
+        # 任务历史「全部状态」无大片空白
+        import sqlite3 as _sq
+        from datetime import datetime as _dt
+        con = _sq.connect(os.path.join(DATA, "db", "app.db"))
+        try:
+            con.execute("CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, started_at TEXT, region TEXT, "
+                        "categories_label TEXT, scanned INT, hits INT, failed INT, status TEXT, filename TEXT, path TEXT)")
+            now = _dt.now().strftime("%Y-%m-%d %H:%M:%S")
+            for i in range(6):
+                con.execute("INSERT INTO tasks (started_at,region,categories_label,scanned,hits,failed,status,filename,path) "
+                            "VALUES (?,?,?,?,?,?,?,?,?)",
+                            (now, "山东省", "环境检测", 100 + i, 5, 0, "已完成" if i % 2 else "已停止", "a.xlsx", ""))
+            con.commit()
+        finally:
+            con.close()
+        pg.click('button[data-menu="other"]'); pg.wait_for_timeout(120)
+        pg.click('[data-other="history"]'); pg.wait_for_timeout(300)
+        pg.select_option("#histStatus", ""); pg.wait_for_timeout(150)
+        hh = pg.evaluate("()=>({h:document.querySelector('.modal-history').getBoundingClientRect().height,"
+                         "rows:document.querySelectorAll('#histBody tr').length})")
+        check("hist.全部状态无大片空白", hh["rows"] >= 6 and hh["h"] <= 520, hh)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(120)
 
         # 深色模式全模块巡检
         pg.click("#btnTheme")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""肯度助手 v1.2.0 · Web UI 后端与桌面窗口启动器。
+"""肯度助手 v1.3.0 · Web UI 后端与桌面窗口启动器。
 
 界面采用本地 Flask + Edge 应用模式（无地址栏窗口），后端复用既有采集核心。
 """
@@ -30,7 +30,7 @@ from presets import PRESETS
 from scraper import CollectTask, find_browser, DETAIL_URL, HttpPool, Q_ORG, preview_collect, retry_failed_records
 
 APP_NAME = "肯度助手"
-VERSION = "v1.2.0"
+VERSION = "v1.3.0"
 MIN_WIN_W = 1020
 MIN_WIN_H = 680
 STARTUP_LOG = os.path.join(tempfile.gettempdir(), "kdzs_startup.log")

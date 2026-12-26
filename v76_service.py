@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.2.0"
+VERSION = "v1.3.0"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -110,28 +110,78 @@ def _writable_dir(path):
         return False
 
 
+def _pick_data_drive():
+    """优先选择非系统盘且剩余空间最大的盘符，避免占用 C 盘。"""
+    if os.name != "nt":
+        return ""
+    try:
+        import ctypes
+        free = ctypes.c_ulonglong(0)
+        best, best_free = "", 0
+        sys_drive = (os.environ.get("SystemDrive") or "C:").upper()
+        for letter in "DEFGHIJKLMNOPQRSTUVWXYZ":
+            drive = letter + ":"
+            if drive == sys_drive or not os.path.isdir(drive + "\\"):
+                continue
+            if not ctypes.windll.kernel32.GetDiskFreeSpaceExW(
+                    drive + "\\", ctypes.byref(free), None, None):
+                continue
+            if free.value > best_free and free.value > 1024 ** 3:
+                best, best_free = drive, free.value
+        return best
+    except Exception:
+        return ""
+
+
+def _migrate_data_dir(old_dir, new_dir):
+    """数据目录变更时整目录迁移（保留旧文件，不删除）。"""
+    if not old_dir or not new_dir:
+        return False
+    old_abs, new_abs = os.path.abspath(old_dir), os.path.abspath(new_dir)
+    if old_abs == new_abs or not os.path.isdir(old_abs):
+        return False
+    try:
+        os.makedirs(new_abs, exist_ok=True)
+        shutil.copytree(old_abs, new_abs, dirs_exist_ok=True)
+        sp = os.path.join(new_abs, "settings.json")
+        if os.path.isfile(sp):
+            try:
+                with open(sp, encoding="utf-8") as f:
+                    st = json.load(f)
+                if isinstance(st, dict):
+                    st["data_dir"] = new_abs
+                    if st.get("export_dir") and old_abs in str(st["export_dir"]):
+                        st["export_dir"] = os.path.join(new_abs, "exports")
+                    with open(sp, "w", encoding="utf-8") as f:
+                        json.dump(st, f, ensure_ascii=False, indent=1)
+            except Exception:
+                pass
+        return True
+    except Exception:
+        return False
+
+
 def default_data_dir():
-    """默认数据目录固定在用户目录，与 exe 所在位置解耦；移动 exe / 桌面快捷方式均不影响。"""
+    """默认数据目录固定在非系统盘用户目录，与 exe 位置解耦；移动 exe / 快捷方式均不影响。"""
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
     env_dir = os.environ.get("KDZS_DATA_DIR")
     if env_dir and _writable_dir(env_dir):
         return env_dir
-    cand = os.path.join(base, APP_NAME, "data")
-    # 旧版数据位于 exe 同级 data 或旧安装目录，首次启动一次性迁移
+    drive = _pick_data_drive()
+    cand = os.path.join((drive + "\\") if drive else base, APP_NAME, "data")
+    # 旧版数据位于 exe 同级 data、旧安装目录或 C 盘用户目录，首次启动一次性迁移
     legacies = [
         os.path.join(_program_dir(), "data"),
         os.path.join(base, "Programs", "肯度网-工作助手", "data"),
         os.path.join(base, "肯度网工作助手", "data"),
+        os.path.join(base, APP_NAME, "data"),
     ]
     migrated = os.path.isfile(os.path.join(cand, "settings.json"))
     for old in legacies:
         if migrated or os.path.abspath(old) == os.path.abspath(cand) or not os.path.isdir(old):
             continue
-        try:
-            os.makedirs(os.path.dirname(cand), exist_ok=True)
-            shutil.copytree(old, cand, dirs_exist_ok=True)
-        except Exception:
-            pass
+        _migrate_data_dir(old, cand)
+        migrated = os.path.isfile(os.path.join(cand, "settings.json"))
     if _writable_dir(cand):
         return cand
     fb = os.path.join(tempfile.gettempdir(), APP_NAME, "data")
@@ -802,6 +852,7 @@ class Service76(object):
         with self.lock:
             st = dict(self.settings)
             dd_changed = False
+            old_dd = st.get("data_dir")
             if "data_dir" in payload and payload.get("data_dir") is not None:
                 raw_dd = str(payload.get("data_dir") or "").strip()
                 if not raw_dd:
@@ -813,6 +864,8 @@ class Service76(object):
                     st["data_dir"] = new_dd
                     st["export_dir"] = os.path.join(new_dd, "exports")
                     dd_changed = True
+            if dd_changed:
+                _migrate_data_dir(old_dd, st["data_dir"])
             for k in ("sound", "flash", "enable_batch", "enable_dedupe_priority", "enable_enrich", "auto_clean", "auto_copy"):
                 if k in payload:
                     st[k] = bool(payload[k])
@@ -897,11 +950,14 @@ class Service76(object):
                 return {"ok": False, "error": "数据文件夹不可写，请重新选择"}
             if not ed or not _writable_dir(ed):
                 return {"ok": False, "error": "存储文件夹不可写，请重新选择"}
+            old_dd = st.get("data_dir")
             dd_changed = os.path.normcase(os.path.abspath(dd)) != os.path.normcase(
-                os.path.abspath(st.get("data_dir") or ""))
+                os.path.abspath(old_dd or ""))
             st["data_dir"] = dd
             st["export_dir"] = ed
             st["storage_configured"] = True
+            if dd_changed:
+                _migrate_data_dir(old_dd, dd)
             self.settings = st
             self._ensure_dirs()
             if dd_changed:

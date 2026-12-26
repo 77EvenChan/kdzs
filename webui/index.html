@@ -15,10 +15,7 @@
     <span class="tb-name" id="appName">肯度助手</span>
     <span class="tb-mod" id="modName">数据采集</span>
     <nav class="tb-menus" aria-label="菜单">
-      <button class="tb-menu" type="button" data-menu="file" aria-haspopup="dialog" aria-expanded="false">文件</button>
-      <span class="tb-div" aria-hidden="true"></span>
-      <button class="tb-menu" type="button" data-menu="history" aria-haspopup="dialog" aria-expanded="false">任务历史</button>
-      <button class="tb-menu" type="button" data-menu="tools" aria-haspopup="dialog" aria-expanded="false">采集工具</button>
+      <button class="tb-menu" type="button" data-menu="other" aria-haspopup="dialog" aria-expanded="false">其他</button>
       <span class="tb-div" aria-hidden="true"></span>
       <button class="tb-menu" type="button" data-menu="help" aria-haspopup="dialog" aria-expanded="false">帮助</button>
       <button class="tb-menu" type="button" data-menu="about" aria-haspopup="dialog" aria-expanded="false">关于</button>
@@ -525,27 +522,23 @@
   </div>
 </div>
 
-<!-- ===== 锚定浮层：文件 ===== -->
-<div class="float hidden" id="floatFile" role="dialog" aria-label="文件" tabindex="-1">
-  <div class="float-head"><span class="float-title">文件</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+<!-- ===== 锚定浮层：其他（收纳任务历史与采集工具） ===== -->
+<div class="float hidden" id="floatOther" role="dialog" aria-label="其他" tabindex="-1">
+  <div class="float-head"><span class="float-title">其他</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
   <div class="f-list">
-    <button class="f-item" type="button" data-act="open-export">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 5.2c0-.66.54-1.2 1.2-1.2h2.2l1.2 1.3h5.4c.66 0 1.2.54 1.2 1.2v4.8c0 .66-.54 1.2-1.2 1.2H3.6c-.66 0-1.2-.54-1.2-1.2V5.2Z"/></svg>
-      <span>打开导出文件夹</span>
+    <button class="f-item" type="button" data-other="history">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.4 1.6"/></svg>
+      <span>任务历史</span>
     </button>
-    <button class="f-item" type="button" data-act="goto-storage">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="4" rx="4.6" ry="1.8"/><path d="M3.4 4v8c0 1 2.06 1.8 4.6 1.8s4.6-.8 4.6-1.8V4"/></svg>
-      <span>存储位置…</span>
-    </button>
-    <button class="f-item" type="button" data-act="exit">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 3.4H3.9c-.66 0-1.2.54-1.2 1.2v6.8c0 .66.54 1.2 1.2 1.2h2.5"/><path d="M9.4 5.2 12.4 8l-3 2.8"/><path d="M12.4 8H6.6"/></svg>
-      <span>退出</span>
+    <button class="f-item" type="button" data-other="tools">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/><circle cx="6" cy="5" r="1.4"/><circle cx="10" cy="8" r="1.4"/><circle cx="7" cy="11" r="1.4"/></svg>
+      <span>采集工具</span>
     </button>
   </div>
 </div>
 
 <!-- ===== 锚定浮层：采集工具（左列表 + 右说明） ===== -->
-<div class="float tool-float hidden" id="floatTools" role="dialog" aria-label="采集工具" tabindex="-1">
+<div class="float tool-float hidden" id="floatOtherTools" role="dialog" aria-label="采集工具" tabindex="-1">
   <div class="float-head"><span class="float-title">采集工具</span><button class="float-x" type="button" data-float-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
   <div class="tool-body">
   <div class="tl-list" role="tablist" aria-label="采集工具">
@@ -817,27 +810,31 @@
 
 <!-- ===== 模态：关于 ===== -->
 <div class="mask hidden" id="mAbout" role="dialog" aria-modal="true" aria-labelledby="aTitle" tabindex="-1">
-  <div class="modal modal-about" id="aTitle" tabindex="-1">
+  <div class="modal modal-about about-cn" id="aTitle" tabindex="-1">
     <div class="ab-top">
-      <span class="ab-code">KENDU / INTERNAL TOOL</span>
+      <span class="ab-code">肯度 · 内部工具</span>
       <span class="ab-live"><i></i>系统就绪</span>
       <button class="ab-x" type="button" data-close aria-label="关闭">×</button>
     </div>
-    <div class="ab-grid">
-      <div class="ab-plate">
-        <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
-        <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.2.0 <span class="ab-badge">正式版</span></div>
-        <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
-      </div>
-      <div class="ab-mods">
-        <div class="ab-mod"><span>01</span><b>数据采集</b><em>省级资质认定机构核验与导出</em></div>
-        <div class="ab-mod"><span>02</span><b>文本清洗</b><em>公告原文去噪与格式保留</em></div>
-        <div class="ab-mod"><span>03</span><b>话术提炼</b><em>常用电话话术分类与检索</em></div>
+    <div class="ab-scroll">
+      <div class="ab-grid">
+        <div class="ab-plate">
+          <div class="ab-seal">肯<br>度</div>
+          <div class="ab-plate-tag">壹 · 本机效率</div>
+          <div class="ab-name">肯度助手</div>
+          <div class="ab-ver">v1.3.0 <span class="ab-badge">正式版</span></div>
+          <div class="ab-line">采机构之名录，净公告之繁文，理通话之辞令。<br>数据留于本机，不传于外。</div>
+          <svg class="ab-wave" viewBox="0 0 240 28" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M0 20c18-12 36-12 54 0s36 12 54 0 36-12 54 0 36 12 54 0"/><path d="M0 26c18-10 36-10 54 0s36 10 54 0 36-10 54 0 36 10 54 0" opacity=".45"/></svg>
+        </div>
+        <div class="ab-mods">
+          <div class="ab-mod"><span>壹</span><b>数据采集</b><em>资质机构核验，按业务范围筛选导出</em></div>
+          <div class="ab-mod"><span>贰</span><b>文本清洗</b><em>去链接、颜色与噪声，保留原表格排版</em></div>
+          <div class="ab-mod"><span>叁</span><b>话术提炼</b><em>常用电话话术分类检索，一键复制</em></div>
+        </div>
       </div>
     </div>
     <div class="ab-foot">
-      <span>开发人员　陈逸飞</span>
+      <span>开发　陈逸飞</span>
       <span>本机运行 · 数据不上传</span>
       <button class="ab-btn" id="btnCheckUpdate" type="button">检查新版本</button>
     </div>
@@ -916,7 +913,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.2.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.3.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">

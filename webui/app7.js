@@ -1,4 +1,4 @@
-/* 肯度助手 v1.2.0 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.3.0 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -120,7 +120,7 @@
   });
 
   /* ================= 1. 顶栏：锚定浮层 + 居中模态 ================= */
-  var floats = { file: $('#floatFile'), tools: $('#floatTools'), help: $('#floatHelp') };
+  var floats = { other: $('#floatOther'), otherTools: $('#floatOtherTools'), help: $('#floatHelp') };
   var openFloatName = null, openFloatBtn = null;
   var openMask = null, maskTrigger = null, storageLocked = false;
 
@@ -158,7 +158,7 @@
     placeFloat(floats[name], btn);
     openFloatName = name; openFloatBtn = btn;
     floats[name].focus();
-    if (name === 'tools') renderTool();
+    if (name === 'otherTools') renderTool();
   }
 
   function closeMask(refocus) {
@@ -190,8 +190,7 @@
         return;
       }
       if (openMask && maskTrigger === btn) { closeMask(); return; }
-      if (name === 'history') { openMaskModal($('#mHistory'), btn); loadHistory(); }
-      else if (name === 'about') openMaskModal($('#mAbout'), btn);
+      if (name === 'about') openMaskModal($('#mAbout'), btn);
     });
   });
 
@@ -234,15 +233,16 @@
     btn.addEventListener('click', function () { toast('请使用窗口标题栏控制窗口'); });
   });
 
-  $$('#floatFile .f-item').forEach(function (b) {
+  $$('#floatOther [data-other]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var act = b.dataset.act;
-      closeFloats(false);
-      if (act === 'open-export') openExportDir();
-      else if (act === 'goto-storage') {
-        setSettingTab('storage');
-        openMaskModal($('#mSettings'), $('#railSettings'));
-      } else toast('退出：请直接关闭窗口');
+      var act = b.dataset.other;
+      if (act === 'history') {
+        closeFloats(false);
+        openMaskModal($('#mHistory'), b);
+        loadHistory();
+      } else if (act === 'tools') {
+        openFloatMenu('otherTools', b);
+      }
     });
   });
 
@@ -1393,10 +1393,10 @@
     st.textContent = '';
   }
 
-  $$('#floatTools .tl-item').forEach(function (b) {
+  $$('#floatOtherTools .tl-item').forEach(function (b) {
     b.addEventListener('click', function () {
       curTool = b.dataset.tool;
-      $$('#floatTools .tl-item').forEach(function (x) {
+      $$('#floatOtherTools .tl-item').forEach(function (x) {
         var on = x === b;
         x.classList.toggle('active', on);
         x.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1509,7 +1509,7 @@
     });
     bindChipBehavior(provWrap, false);
     bindChipBehavior(catWrap, true);
-    openMaskModal($('#mMulti'), $('.tb-menu[data-menu="tools"]'));
+    openMaskModal($('#mMulti'), $('[data-other="tools"]'));
   }
 
   $('#btnMultiStart').addEventListener('click', function () {
@@ -1749,7 +1749,7 @@
           return;
         }
         $('#tbUpdateTip').classList.add('hidden');
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.2.0');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.3.0');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '问题修复与功能优化';
         $('#upStatus').classList.add('hidden');

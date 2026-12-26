@@ -5,7 +5,16 @@
 - 开源协议：[MIT](LICENSE)
 - 代码仓库：GitHub `https://github.com/77EvenChan/kdzs` · Gitee `https://gitee.com/kenduzhushou/kenduzhushou`
 - 单 exe 分发、数据留在本机、多线自更新（Gitee / GitHub / 局域网）
-- 开源项目可免费申请 [SignPath](https://signpath.org/) 代码签名，消除 360/ defender 误报：注册组织 → 关联本公开仓库 → 提交免费 OSS 签名申请 → 在发布流水线用 SignPath API 对 `肯度助手.exe` 签名（需用 `KDZS_SIGN_THUMB` 或替换 `build.py::sign_exe`）
+- 开源项目可免费申请 [SignPath](https://signpath.org/) 代码签名，消除 360/Defender 误报。完整步骤见 [`免费可信签名教程_SignPath.md`](免费可信签名教程_SignPath.md)。
+
+## Code signing policy
+
+Free code signing for open-source releases is provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: repository maintainers (`77EvenChan`)
+- Approvers: repository owner (`77EvenChan`)
+- Each release requires manual approval in the SignPath dashboard.
+- This program does not transfer any information to other networked systems unless specifically requested by the user; check-for-updates only fetches the public version manifest.
 
 ## 运行
 

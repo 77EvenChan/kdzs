@@ -1,6 +1,11 @@
 # 肯度助手
 
-面向肯度内部的本机桌面效率工具：检验检测机构数据采集、公告文本清洗、电话话术管理、密码管理与快捷键速查。
+本机桌面效率工具：检验检测机构数据采集、公告文本清洗、电话话术管理、密码管理与快捷键速查。
+
+- 开源协议：[MIT](LICENSE)
+- 代码仓库：GitHub `https://github.com/77EvenChan/kdzs` · Gitee `https://gitee.com/kenduzhushou/kenduzhushou`
+- 单 exe 分发、数据留在本机、多线自更新（Gitee / GitHub / 局域网）
+- 开源项目可免费申请 [SignPath](https://signpath.org/) 代码签名，消除 360/ defender 误报：注册组织 → 关联本公开仓库 → 提交免费 OSS 签名申请 → 在发布流水线用 SignPath API 对 `肯度助手.exe` 签名（需用 `KDZS_SIGN_THUMB` 或替换 `build.py::sign_exe`）
 
 ## 运行
 

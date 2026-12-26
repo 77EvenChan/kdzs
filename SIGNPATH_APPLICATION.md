@@ -8,8 +8,8 @@
 | Project Name* | `Kendu Assistant` |
 | Repository URL* | `https://github.com/77EvenChan/kdzs` |
 | Homepage URL* | `https://github.com/77EvenChan/kdzs` |
-| Download URL | `https://github.com/77EvenChan/kdzs/blob/main/DOWNLOAD.md`（页面已写明使用 SignPath Foundation 代码签名） |
-| Privacy Policy URL | `https://github.com/77EvenChan/kdzs/blob/main/PRIVACY.md` |
+| Download URL | `https://github.com/77EvenChan/kdzs/blob/main/DOWNLOAD.md`（或 Gitee：`https://gitee.com/kenduzhushou/kenduzhushou/blob/main/DOWNLOAD.md`；页面已写明使用 SignPath Foundation 代码签名） |
+| Privacy Policy URL | `https://github.com/77EvenChan/kdzs/blob/main/PRIVACY.md`（或 Gitee：`https://gitee.com/kenduzhushou/kenduzhushou/blob/main/PRIVACY.md`） |
 | Wikipedia URL | 留空 |
 | Tagline* | `A local Windows desktop utility for institution data collection, announcement cleaning, and call-script management.` |
 | Category* | `Utilities` / `Productivity`（若下拉无匹配，选最接近的 Desktop / Utilities） |

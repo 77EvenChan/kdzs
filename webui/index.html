@@ -24,6 +24,12 @@
       <button class="tb-menu" type="button" data-menu="about" aria-haspopup="dialog" aria-expanded="false">关于</button>
     </nav>
     <span class="tb-spacer"></span>
+    <div class="tb-update hidden" id="tbUpdateTip" role="status">
+      <button class="tb-update-go" id="tbUpdateGo" type="button">
+        <i class="tb-update-dot"></i><span id="tbUpdateText">发现新版本，点此更新</span>
+      </button>
+      <button class="tb-update-x" id="tbUpdateClose" type="button" aria-label="关闭更新提示">×</button>
+    </div>
     <button class="tb-theme" id="btnTheme" type="button" title="切换浅色 / 深色主题" aria-label="切换主题">
       <svg id="themeIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.2 5.2 0 1 0 6.4 6.4Z"/></svg>
     </button>
@@ -821,7 +827,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.1.0 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.2.0 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -910,7 +916,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.1.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.2.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">

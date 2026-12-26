@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.1.0 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.2.0 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.1.0")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.2.0")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -400,6 +400,10 @@ def test_units():
           and os.path.dirname(_dd) != os.path.dirname(os.path.abspath(sys.argv[0])))
     check("unit.eng.窗口最小尺寸下限", app_web.MIN_WIN_W == 1020 and app_web.MIN_WIN_H == 680
           and "_enforce_min_window" in aw and "def _device_profile" in aw)
+    check("unit.eng.签名钩子与覆盖迁移", "def sign_exe" in open(os.path.join(HERE, "build.py"), encoding="utf-8").read()
+          and "signtool" in open(os.path.join(HERE, "build.py"), encoding="utf-8").read()
+          and "legacy_exe_data" in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read()
+          and "prefers-reduced-motion" in open(os.path.join(HERE, "webui", "app7.css"), encoding="utf-8").read())
     # 设备自适应窗口尺寸（笔记本 1120，台式按显示器等级放大，保留下限）
     p_lap = (True, "standard", 1366, 768, 1.0, 0, 0, 1366, 768)
     p_lap_hi = (True, "high", 1920, 1080, 1.0, 0, 0, 1920, 1080)
@@ -503,7 +507,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.1.0", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.1.0", j)
+    check("api.health.v1.2.0", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.2.0", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -898,7 +902,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.1.0", "v1.1.0" in about_txt)
+            check("front.关于版本v1.2.0", "v1.2.0" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -983,6 +987,8 @@ def test_frontend():
             upd_txt = pg.inner_text('#mSettings .st-pane[data-spane="update"]')
             check("front.更新面板简洁口语化", "软件更新" in upd_txt and "覆盖升级" in upd_txt
                   and "分片" not in upd_txt and pg.locator("#setLanUpdateUrl").count() == 1)
+            check("front.顶栏更新提示条", pg.locator("#tbUpdateTip").count() == 1
+                  and pg.locator("#tbUpdateGo").count() == 1 and pg.locator("#tbUpdateClose").count() == 1)
             pg.click('.st-tab[data-stab="update"]'); pg.wait_for_timeout(200)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
             pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(700)
@@ -1041,6 +1047,22 @@ def test_frontend():
                   and abs(del_btn.bounding_box()["width"] - w1) < 0.5)
             del_btn.click(); pg.wait_for_timeout(350)
             check("front.密码删除二次点击生效", pg.locator('#vaultBody [data-vact="del"]').count() == 0)
+            pg.route("**/api/v76/check_update", lambda route: route.fulfill(
+                status=200, content_type="application/json",
+                body=json.dumps({"ok": True, "has_update": True, "version": "v9.9.9",
+                                 "notes": "测试", "url": "https://example.com/kdzs.exe",
+                                 "sha256": "", "force": False})))
+            pg.reload(wait_until="domcontentloaded")
+            try:
+                pg.wait_for_selector("#tbUpdateTip:not(.hidden)", timeout=8000)
+                shown = pg.is_visible("#tbUpdateTip") and "v9.9.9" in pg.inner_text("#tbUpdateText") and not pg.is_visible("#mUpdate")
+            except Exception:
+                shown = False
+            check("front.自动检查显示顶栏标签", shown)
+            if shown:
+                pg.click("#tbUpdateClose"); pg.wait_for_timeout(150)
+                check("front.顶栏标签可关闭", pg.is_hidden("#tbUpdateTip"))
+            pg.unroute("**/api/v76/check_update")
             check("front.playwright无JS报错", len(errs) == 0, errs[:3])
 
             # 1120x800（默认框宽）
@@ -1180,7 +1202,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.1.0 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.2.0 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

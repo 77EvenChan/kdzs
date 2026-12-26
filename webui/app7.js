@@ -1,4 +1,4 @@
-/* 肯度助手 v1.1.0 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.2.0 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -1716,6 +1716,15 @@
   });
 
   var updateInfo = null, updateForce = false;
+  function showUpdateTip(r) {
+    var tip = $('#tbUpdateTip');
+    if (!tip) return;
+    var dismissed = '';
+    try { dismissed = sessionStorage.getItem('kdzs_update_dismissed') || ''; } catch (e) {}
+    if (dismissed === r.version) { tip.classList.add('hidden'); return; }
+    $('#tbUpdateText').textContent = '新版本 ' + (r.version || '') + ' · 点此更新';
+    tip.classList.remove('hidden');
+  }
   function checkForUpdate(manual) {
     var btn = $('#btnCheckUpdate'), testBtn = $('#btnTestUpdate');
     var old = btn ? btn.textContent : '';
@@ -1735,7 +1744,12 @@
       if (r.has_update) {
         updateInfo = r;
         updateForce = !!r.force;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.1.0');
+        if (!manual && !updateForce) {
+          showUpdateTip(r);
+          return;
+        }
+        $('#tbUpdateTip').classList.add('hidden');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.2.0');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '问题修复与功能优化';
         $('#upStatus').classList.add('hidden');
@@ -1744,8 +1758,9 @@
         var later = $('#mUpdate .update-act .tlink');
         if (later) later.classList.toggle('hidden', updateForce);
         openMaskModal($('#mUpdate'), manual ? btn : null);
-      } else if (manual) {
-        toast(r.message || '当前已是最新版本');
+      } else {
+        $('#tbUpdateTip').classList.add('hidden');
+        if (manual) toast(r.message || '当前已是最新版本');
       }
     }).catch(function (e) {
       if (btn) { btn.disabled = false; btn.textContent = old; }
@@ -1753,6 +1768,30 @@
       var msg = (e && e.message === 'Failed to fetch') ? '网络未连接或服务未响应' : ((e && e.message) || '未知错误');
       if ($('#updateTestResult')) $('#updateTestResult').textContent = '检查失败：' + msg;
       if (manual) toast('检查更新失败：' + msg + '，可稍后重试');
+    });
+  }
+  function applyUpdateNow() {
+    if (!updateInfo) return checkForUpdate(true);
+    var btn = $('#btnApplyUpdate'), st = $('#upStatus');
+    var tipText = $('#tbUpdateText');
+    if (btn) { btn.disabled = true; btn.textContent = '下载中…'; }
+    if (st) { st.classList.remove('hidden'); st.textContent = '正在下载更新包并校验完整性…'; }
+    if (tipText) tipText.textContent = '正在下载新版…';
+    apiPost('/update/download', { url: updateInfo.url, sha256: updateInfo.sha256 }).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || '下载失败');
+      if (btn) btn.textContent = '安装中…';
+      if (st) st.textContent = '下载完成，正在安装并重启程序…';
+      if (tipText) tipText.textContent = '正在覆盖并重启…';
+      return apiPost('/update/apply', { path: r.path });
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
+      if (st) st.textContent = r.message || '正在重启…';
+      toast(r.message || '正在安装更新…');
+    }).catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = '重试更新'; }
+      if (st) st.textContent = '更新失败：' + e.message;
+      if (tipText) tipText.textContent = '新版本 ' + updateInfo.version + ' · 点此重试';
+      toast('更新失败：' + e.message);
     });
   }
   $('#btnCheckUpdate').addEventListener('click', function () { checkForUpdate(true); });
@@ -1777,25 +1816,11 @@
       } else toast('未选择目录');
     }).catch(function (e) { toast('选择目录失败：' + e.message); });
   });
-  $('#btnApplyUpdate').addEventListener('click', function () {
-    if (!updateInfo) return;
-    var btn = $('#btnApplyUpdate'), st = $('#upStatus');
-    btn.disabled = true; btn.textContent = '下载中…';
-    st.classList.remove('hidden'); st.textContent = '正在下载更新包并校验完整性…';
-    apiPost('/update/download', { url: updateInfo.url, sha256: updateInfo.sha256 }).then(function (r) {
-      if (!r || !r.ok) throw new Error((r && r.error) || '下载失败');
-      btn.textContent = '安装中…';
-      st.textContent = '下载完成，正在安装并重启程序…';
-      return apiPost('/update/apply', { path: r.path });
-    }).then(function (r) {
-      if (!r || !r.ok) throw new Error((r && r.error) || '安装失败');
-      st.textContent = r.message || '正在重启…';
-      toast(r.message || '正在安装更新…');
-    }).catch(function (e) {
-      btn.disabled = false; btn.textContent = '重试更新';
-      st.textContent = '更新失败：' + e.message;
-      toast('更新失败：' + e.message);
-    });
+  $('#btnApplyUpdate').addEventListener('click', applyUpdateNow);
+  $('#tbUpdateGo').addEventListener('click', applyUpdateNow);
+  $('#tbUpdateClose').addEventListener('click', function () {
+    $('#tbUpdateTip').classList.add('hidden');
+    try { sessionStorage.setItem('kdzs_update_dismissed', updateInfo ? updateInfo.version : '1'); } catch (e) {}
   });
 
   /* ================= 11. 左栏模块切换 ================= */

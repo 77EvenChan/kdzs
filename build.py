@@ -11,8 +11,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_ROOT = r"P:\工作专用"
-VERSION = "v1.1.0"
-NOTES = "强制覆盖更新、更新检查重试、历史容错、界面精简；老版本可一键覆盖升级"
+VERSION = "v1.2.0"
+NOTES = "顶栏可关闭更新提示条、老版本一键覆盖升级脚本、设置迁移保真、动画优化与签名钩子"
 GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
 GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
 CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载
@@ -87,6 +87,21 @@ def write_version(exe_path):
     print("[build] version.json %s · %d bytes · %d chunks" % (VERSION, info["size"], len(chunks)), flush=True)
 
 
+def sign_exe(path):
+    """存在代码签名证书时自动做 Authenticode SHA256 签名（无证书则跳过）。"""
+    pfx = os.environ.get("KDZS_SIGN_PFX") or os.path.join(HERE, "sign_cert.pfx")
+    if not os.path.isfile(pfx):
+        print("[build] 未找到代码签名证书，跳过签名（360 误报需 OV/EV 证书或 360 白名单）", flush=True)
+        return
+    pwd = os.environ.get("KDZS_SIGN_PWD", "")
+    stamp = os.environ.get("KDZS_SIGN_TS", "http://timestamp.digicert.com")
+    cmd = ["signtool", "sign", "/f", pfx, "/tr", stamp, "/td", "sha256", "/fd", "sha256"]
+    if pwd:
+        cmd += ["/p", pwd]
+    cmd.append(path)
+    run(cmd, "Authenticode 数字签名")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-check", action="store_true")
@@ -96,6 +111,7 @@ def main():
     run([PY, "-m", "PyInstaller", "--clean", "--noconfirm", "肯度网工作助手.spec"], "打包单 exe")
     exe = os.path.join(HERE, "dist", "肯度助手.exe")
     out = os.path.join(OUT_ROOT, "肯度助手.exe")
+    sign_exe(exe)
     shutil.copyfile(exe, out)
     print("[build] OUT: %s" % out, flush=True)
     write_version(exe)

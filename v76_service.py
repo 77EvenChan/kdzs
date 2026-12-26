@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.1.0"
+VERSION = "v1.2.0"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -134,7 +134,7 @@ def default_data_dir():
             pass
     if _writable_dir(cand):
         return cand
-    fb = os.path.join(_program_dir(), "data")
+    fb = os.path.join(tempfile.gettempdir(), APP_NAME, "data")
     _writable_dir(fb)
     return fb
 
@@ -359,6 +359,13 @@ class Service76(object):
                     json.dump(st, f, ensure_ascii=False, indent=2)
             except Exception:
                 pass
+        # 旧版 exe 同级 data 路径迁移到用户目录，避免覆盖升级后设置丢失或再次弹存储引导
+        legacy_exe_data = os.path.abspath(os.path.join(_program_dir(), "data"))
+        cur_dd = os.path.abspath(str(st.get("data_dir") or ""))
+        if cur_dd == legacy_exe_data and os.path.normcase(cur_dd) != os.path.normcase(os.path.abspath(defaults["data_dir"])):
+            st["data_dir"] = defaults["data_dir"]
+            st["export_dir"] = os.path.join(defaults["data_dir"], "exports")
+            st["storage_configured"] = True
         # 规范化
         try:
             st["workers"] = max(1, min(32, int(st.get("workers", 8))))

@@ -38,6 +38,13 @@ img{display:block}
 .tb-menu.active{background:var(--brand-s);color:var(--brand-h);font-weight:600}
 .tb-spacer{flex:1;min-width:8px}
 .tb-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:var(--r-pill);background:var(--ok-bg);color:var(--ok);font-size:12.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tb-update{display:inline-flex;align-items:center;height:28px;border-radius:var(--r-pill);background:var(--brand-s);border:1px solid var(--brand-line);color:var(--brand-h);font-size:12px;font-weight:600;animation:tbTip .35s cubic-bezier(.22,1,.36,1);overflow:hidden}
+.tb-update-go{display:inline-flex;align-items:center;gap:6px;height:100%;padding:0 6px 0 11px;border:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap}
+.tb-update-go:hover{text-decoration:underline}
+.tb-update-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--brand-s)}
+.tb-update-x{height:100%;width:24px;border:0;background:transparent;color:var(--ink-500);font-size:15px;line-height:1}
+.tb-update-x:hover{background:var(--hover);color:var(--ink-900)}
+@keyframes tbTip{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
 .tb-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--dot-idle);box-shadow:0 0 0 3px rgba(22,163,74,.16)}
 .tb-dot.busy{background:var(--dot-busy);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
 .tb-dot.done{background:var(--dot-done);box-shadow:0 0 0 3px rgba(22,163,74,.16)}
@@ -702,3 +709,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 [data-theme="dark"] .tb-chip{background:rgba(255,255,255,.08)}
 [data-theme="dark"] .ab-top,[data-theme="dark"] .ab-plate{background:#111827;color:#F8FAFC}
 [data-theme="dark"] .tf-2 .ctl,[data-theme="dark"] .pf .ctl{background:var(--surface-2);color:var(--ink-900)}
+
+/* 动画过渡优化：统一缓动、缩短长等待、弱化跳动 */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes modalIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.mask{animation:fadeIn .16s cubic-bezier(.22,1,.36,1)}
+.modal{animation:modalIn .22s cubic-bezier(.22,1,.36,1)}
+.mpage.active{animation:pageIn .2s cubic-bezier(.22,1,.36,1)}
+.toast-item{transition:opacity .18s ease-out,transform .22s cubic-bezier(.22,1,.36,1)}
+.sw-ui,.sw-ui::after{transition:background .18s ease,transform .2s cubic-bezier(.34,1.4,.64,1)}
+.rail-item,.st-tab,.sc-item,.btn-l2{transition:background .14s ease,color .14s ease,border-color .14s ease,box-shadow .14s ease}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}

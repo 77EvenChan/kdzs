@@ -1,7 +1,7 @@
 {
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "force": true,
-  "notes": "强制覆盖更新、更新检查重试、历史容错、界面精简；老版本可一键覆盖升级",
+  "notes": "顶栏可关闭更新提示条、老版本一键覆盖升级脚本、设置迁移保真、动画优化与签名钩子",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -12,8 +12,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "597e941f729b4667a106e76fde5244a2cc02676f5ca086a2c07d0d29789b83f5",
-  "size": 47641374,
+  "sha256": "614c7ec414353777d502a549dcc7acad160b6e5d1ac224b0f4f1a4b3ccbd2f09",
+  "size": 47642044,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-26 08:52:00"
+  "published_at": "2026-12-26 09:16:19"
 }

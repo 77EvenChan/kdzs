@@ -1,5 +1,6 @@
 ﻿param([string]$Target)
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 if (-not $Target) {
     $p = Get-Process -Name '肯度助手' -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($p) { $Target = $p.Path }

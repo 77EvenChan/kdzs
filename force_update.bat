@@ -38,8 +38,13 @@ echo $sha = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLower()
 echo if ($manifest.sha256 -and $sha -ne $manifest.sha256.ToLower()) { Write-Host 'SHA256 mismatch, aborted.'; exit 1 }
 echo Get-Process -Name $app -ErrorAction SilentlyContinue ^| Stop-Process -Force -ErrorAction SilentlyContinue
 echo Start-Sleep -Milliseconds 800
+echo $oldTemp=$env:TEMP
+echo $rt=Join-Path $env:LOCALAPPDATA (Join-Path $app '_runtime')
+echo New-Item -ItemType Directory -Force -Path $rt ^| Out-Null
+echo Get-ChildItem -LiteralPath $oldTemp -Directory -Filter '_MEI*' -ErrorAction SilentlyContinue ^| Where-Object {$_.LastWriteTime -lt (Get-Date).AddDays(-1)} ^| Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+echo $env:TEMP=$rt;$env:TMP=$rt
 echo Copy-Item -LiteralPath $dst -Destination $Target -Force
-echo Start-Process -FilePath $Target
+echo for($i=0;$i -lt 4;$i++){try{$pr=Start-Process -FilePath $Target -PassThru;Start-Sleep -Milliseconds 1800;if(-not $pr.HasExited){break}}catch{Start-Sleep -Milliseconds 1000}}
 echo Write-Host ('Updated to ' + $manifest.version + '. Existing data kept.')
 ) > "%PS%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PS%" %1

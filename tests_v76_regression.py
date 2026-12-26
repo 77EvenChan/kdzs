@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.3.0 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.3.1 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.3.0")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.3.1")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -507,7 +507,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.3.0", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.3.0", j)
+    check("api.health.v1.3.1", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.3.1", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -906,7 +906,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.3.0", "v1.3.0" in about_txt)
+            check("front.关于版本v1.3.1", "v1.3.1" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于保留兼容结构", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -1216,7 +1216,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.3.0 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.3.1 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

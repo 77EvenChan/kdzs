@@ -1,7 +1,7 @@
 {
-  "version": "v1.3.0",
+  "version": "v1.3.1",
   "force": true,
-  "notes": "任务历史空白修复、单文件覆盖脚本、非系统盘默认数据与迁移、其他菜单收纳、绿色圆角开关、中国风关于页",
+  "notes": "修复更新后重启偶发找不到 python313.dll：隔离运行时目录、清理残留、校验与重启重试",
   "url": "https://raw.githubusercontent.com/77EvenChan/kdzs/main/release/kdzs.exe",
   "gitee_url": "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/kdzs.exe",
   "chunks": [
@@ -12,8 +12,8 @@
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part05",
     "https://gitee.com/kenduzhushou/kenduzhushou/raw/main/release/chunks/kdzs.exe.part06"
   ],
-  "sha256": "307d1e86a9bbe50fe73a04f0a00c1b44e7a13191fe42f05be5ca81db0ce8948b",
-  "size": 47644959,
+  "sha256": "e3b8ccb05fe9915c8cf3f978b1c499d3b124a6fe007641a664f3cb33d4bcf68b",
+  "size": 47644960,
   "filename": "kdzs.exe",
-  "published_at": "2026-12-26 09:47:33"
+  "published_at": "2026-12-26 10:00:51"
 }

@@ -1,4 +1,4 @@
-/* 肯度助手 v1.3.0 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.3.1 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -1749,7 +1749,7 @@
           return;
         }
         $('#tbUpdateTip').classList.add('hidden');
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.3.0');
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.3.1');
         $('#upNew').textContent = r.version || '';
         $('#upNotes').textContent = r.notes || '问题修复与功能优化';
         $('#upStatus').classList.add('hidden');

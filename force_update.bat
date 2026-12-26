@@ -17,6 +17,7 @@ if exist "%PS%" del /q "%PS%" >nul 2>&1
 >>"%PS%" echo     try { $manifest = Invoke-RestMethod -Uri ($u + '?t=' + $ts) -TimeoutSec 15; break } catch {}
 >>"%PS%" echo }
 >>"%PS%" echo if (-not $manifest) { Write-Host 'Update server unreachable. Check internet.'; exit 1 }
+>>"%PS%" echo Write-Host ('[1/3] Found ' + $manifest.version + ', downloading...')
 >>"%PS%" echo $dst = Join-Path $tmp 'kdzs.exe'
 >>"%PS%" echo $ok = $false
 >>"%PS%" echo if ($manifest.chunks -and $manifest.chunks.Count -gt 0) {
@@ -34,8 +35,10 @@ if exist "%PS%" del /q "%PS%" >nul 2>&1
 >>"%PS%" echo     }
 >>"%PS%" echo }
 >>"%PS%" echo if (-not $ok) { Write-Host 'Download failed.'; exit 1 }
+>>"%PS%" echo Write-Host '[2/3] Verifying SHA256...'
 >>"%PS%" echo $sha = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLower()
 >>"%PS%" echo if ($manifest.sha256 -and $sha -ne $manifest.sha256.ToLower()) { Write-Host 'SHA256 mismatch, aborted.'; exit 1 }
+>>"%PS%" echo Write-Host '[3/3] Replacing exe and restarting...'
 >>"%PS%" echo Get-Process -Name $app -ErrorAction SilentlyContinue ^| Stop-Process -Force -ErrorAction SilentlyContinue
 >>"%PS%" echo Start-Sleep -Milliseconds 800
 >>"%PS%" echo $rt=Join-Path $env:LOCALAPPDATA (Join-Path $app '_runtime')
@@ -44,6 +47,8 @@ if exist "%PS%" del /q "%PS%" >nul 2>&1
 >>"%PS%" echo Copy-Item -LiteralPath $dst -Destination $Target -Force
 >>"%PS%" echo for($i=0;$i -lt 4;$i++){try{$pr=Start-Process -FilePath $Target -PassThru;Start-Sleep -Milliseconds 1800;if(-not $pr.HasExited){break}}catch{Start-Sleep -Milliseconds 1000}}
 >>"%PS%" echo Write-Host ('Updated to ' + $manifest.version + '. Existing data kept.')
+echo Kendo Assistant updater - please wait, do not close this window...
+echo If you dragged an exe onto this file, keep this window open until it finishes.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PS%" %1
 set "RC=%ERRORLEVEL%"
 if exist "%PS%" del /q "%PS%" >nul 2>&1

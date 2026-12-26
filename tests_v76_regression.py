@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v1.0.9 全量回归测试（单元 / 接口 / 导出 / 前端）。
+"""v1.1.0 全量回归测试（单元 / 接口 / 导出 / 前端）。
 用法：
   1) 先启动服务：python -c "from app_web import create_app; create_app().run(host='127.0.0.1', port=5173)"
   2) 运行：python tests_v76_regression.py
@@ -378,7 +378,7 @@ def test_units():
     import app_web
     import tray
     import v76_service
-    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.0.9")
+    check("unit.eng.版本统一", app_web.VERSION == v76_service.VERSION == "v1.1.0")
     tray_src = open(os.path.join(HERE, "tray.py"), encoding="utf-8").read()
     import win32gui as _wg, win32con as _wc
     tray_apis = all(hasattr(_wg, n) for n in ("CreatePopupMenu", "AppendMenu", "TrackPopupMenu",
@@ -439,7 +439,9 @@ def test_units():
         os.path.join(HERE, "README.md"), encoding="utf-8").read()
         for k in ("macOS", "风格A", "风格B")))
     check("unit.eng.更新源指向Gitee主推送", "gitee.com/kenduzhushou/kenduzhushou" in v76_service.DEFAULT_UPDATE_URL
-          and "chunks" in json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8")))
+          and "chunks" in json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8"))
+          and json.load(open(os.path.join(HERE, "version.json"), encoding="utf-8")).get("force") is True
+          and os.path.isfile(os.path.join(HERE, "force_update.bat")))
     check("unit.eng.多线更新实现", all(k in open(os.path.join(HERE, "v76_service.py"), encoding="utf-8").read()
           for k in ("_version_manifest", "_lan_base", "cdn.jsdelivr.net", "api.github.com"))
           and os.path.isfile(os.path.join(HERE, "publish_lan.py")))
@@ -501,7 +503,7 @@ def test_api():
     # 健康 & 旧接口
     r = get("/api/health")
     j = r.json()
-    check("api.health.v1.0.9", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.0.9", j)
+    check("api.health.v1.1.0", r.status_code == 200 and j.get("ok") and j.get("version") == "v1.1.0", j)
     r = get("/api/bootstrap")
     check("api.legacy.bootstrap 200", r.status_code == 200 and isinstance(r.json(), dict), r.status_code)
     r = get("/api/status")
@@ -896,7 +898,7 @@ def test_frontend():
             pg.wait_for_timeout(500)
             about_txt = pg.inner_text("body")
             check("front.关于含陈逸飞", "陈逸飞" in about_txt)
-            check("front.关于版本v1.0.9", "v1.0.9" in about_txt)
+            check("front.关于版本v1.1.0", "v1.1.0" in about_txt)
             check("front.关于新名称", "肯度助手" in about_txt and "肯度网-工作助手" not in about_txt)
             check("front.关于无重复关闭按钮", pg.locator('#mAbout [data-close]').count() == 1)
             check("front.关于工业仪表盘", pg.locator('#mAbout .ab-plate').count() == 1 and pg.locator('#mAbout .ab-mod').count() == 3
@@ -952,6 +954,8 @@ def test_frontend():
             check("front.快捷键库模块", pg.locator("#mod-keys").is_visible() and pg.locator(".keys-row").count() >= 50)
             check("front.无禁用字眼", "同事" not in pg.inner_text("body"))
             check("front.工作模块6个", pg.locator('.rail-item[data-module]').count() == 6)
+            check("front.无工作模块标题且分隔符明显", pg.locator(".rail-title").count() == 0
+                  and ".rail-sep{height:1px;margin:10px 8px 4px;background:var(--line)}" in css_src)
             pg.click('.rail-item[data-module="plugins"]'); pg.wait_for_timeout(150)
             check("front.插件仓库与待开发遮罩", pg.locator(".plugin-card").count() == 8 and
                   pg.locator(".plugins-mask").is_visible())
@@ -977,8 +981,8 @@ def test_frontend():
                   pg.locator('#btnStop svg rect').count() == 1)
             pg.click('#railSettings'); pg.wait_for_timeout(200)
             upd_txt = pg.inner_text('#mSettings .st-pane[data-spane="update"]')
-            check("front.设置为Gitee主+局域网备", "Gitee" in upd_txt and "局域网" in upd_txt
-                  and pg.locator("#setLanUpdateUrl").count() == 1)
+            check("front.更新面板简洁口语化", "软件更新" in upd_txt and "覆盖升级" in upd_txt
+                  and "分片" not in upd_txt and pg.locator("#setLanUpdateUrl").count() == 1)
             pg.click('.st-tab[data-stab="update"]'); pg.wait_for_timeout(200)
             pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
             pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(700)
@@ -1176,7 +1180,7 @@ def main():
     test_clean_items()
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
-    print("\n==== v1.0.9 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
+    print("\n==== v1.1.0 回归结果：%d / %d 通过，耗时 %.1fs ====" % (passed, len(RESULTS), time.time() - t0))
     if failed:
         print("FAILED:")
         for n in failed:

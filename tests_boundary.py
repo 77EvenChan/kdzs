@@ -152,6 +152,20 @@ def test_api_boundary():
     r = post("/api/v76/update/apply", {"path": r"C:\Windows\notepad.exe"})
     check("net.非法更新路径拒绝", r.json().get("ok") is False and "临时目录" in r.json().get("error", ""))
 
+    # --- 历史脏数据边界 ---
+    import sqlite3
+    con = sqlite3.connect(os.path.join(DATA, "db", "app.db"))
+    try:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        con.execute("INSERT INTO tasks (started_at, region, categories_label, scanned, hits, failed, status) "
+                    "VALUES (?, '山东省', '环境检测', 'bad', NULL, 'x', '已完成')", (now,))
+        con.commit()
+    finally:
+        con.close()
+    hr = get("/api/v76/history")
+    check("state.历史脏数据不崩溃", hr.json().get("ok") is True and len(hr.json().get("items", [])) >= 1,
+          hr.json())
+
     # --- 并发 / 幂等 ---
     check("ops.未启动时停止幂等", post("/api/v76/stop").json().get("ok") is True)
     check("ops.连续停止幂等", post("/api/v76/stop").json().get("ok") is True)

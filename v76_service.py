@@ -46,7 +46,7 @@ def register_quit_hook(fn):
         QUIT_HOOKS.append(fn)
 
 
-VERSION = "v1.0.9"
+VERSION = "v1.1.0"
 SITE_ID = "cnca"
 SITE_LABEL = "cx.cnca.cn"
 TASK_RETENTION_DAYS = 90
@@ -552,8 +552,11 @@ class Service76(object):
                     out.append({k: r[k] for k in r.keys()})
             finally:
                 con.close()
-        except Exception:
-            pass
+        except Exception as e:
+            try:
+                self._log("任务历史读取失败：%s" % str(e)[:120], "err")
+            except Exception:
+                pass
         return out
 
     def _get_task(self, task_id):
@@ -2241,20 +2244,28 @@ class Service76(object):
     # ------------------------------------------------------------------ 历史
     def history(self):
         items = []
+        def _int(v):
+            try:
+                return max(0, int(float(v or 0)))
+            except Exception:
+                return 0
         for r in self._list_tasks():
-            items.append({
-                "id": r.get("id"),
-                "started_at": r.get("started_at") or "",
-                "site": SITE_LABEL,
-                "region": r.get("region") or "",
-                "categories_label": r.get("categories_label") or "",
-                "scanned": int(r.get("scanned") or 0),
-                "hits": int(r.get("hits") or 0),
-                "failed": int(r.get("failed") or 0),
-                "status": r.get("status") or "",
-                "filename": r.get("filename") or "",
-                "path": r.get("path") or "",
-            })
+            try:
+                items.append({
+                    "id": r.get("id"),
+                    "started_at": r.get("started_at") or "",
+                    "site": SITE_LABEL,
+                    "region": r.get("region") or "",
+                    "categories_label": r.get("categories_label") or "",
+                    "scanned": _int(r.get("scanned")),
+                    "hits": _int(r.get("hits")),
+                    "failed": _int(r.get("failed")),
+                    "status": r.get("status") or "",
+                    "filename": r.get("filename") or "",
+                    "path": r.get("path") or "",
+                })
+            except Exception:
+                continue
         return {"ok": True, "items": items}
 
     def history_delete(self, payload):
@@ -2531,7 +2542,7 @@ class Service76(object):
         last = ""
         for u in dict.fromkeys(urls):
             try:
-                raw = self._fetch_bytes(u, timeout=(5, 12))
+                raw = self._fetch_bytes(u, timeout=(3, 8))
                 data = json.loads(raw.decode("utf-8")) if raw else {}
                 if "api.github.com" in u and isinstance(data, dict) and data.get("content"):
                     data = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
@@ -2563,6 +2574,7 @@ class Service76(object):
                 "size": int(data.get("size") or 0),
                 "filename": str(data.get("filename") or os.path.basename(u) or "kdzs.exe"),
                 "chunks": data.get("chunks") if isinstance(data.get("chunks"), list) else [],
+                "force": bool(data.get("force")),
                 "source": base,
             }
             if remote and _ver_tuple(remote) > _ver_tuple(VERSION):

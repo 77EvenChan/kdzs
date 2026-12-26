@@ -53,8 +53,9 @@ img{display:block}
 .rail{width:156px;flex-basis:156px;display:flex;flex-direction:column;overflow:hidden;padding:14px 10px;background:var(--surface);border-right:1px solid var(--line)}
 .rail-title{padding:0 10px 10px;font-size:11.5px;font-weight:600;letter-spacing:.05em;color:var(--ink-400)}
 .rail-group{padding:10px 12px 4px;font-size:11px;font-weight:600;color:var(--ink-400)}
-.rail-sep{height:1px;margin:6px 8px 2px;background:var(--line-soft)}
-.rail-sep + .rail-group{padding-top:6px}
+.rail-group:first-child{padding-top:2px}
+.rail-sep{height:1px;margin:10px 8px 4px;background:var(--line)}
+.rail-sep + .rail-group{padding-top:4px}
 .rail-item{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 12px;border:0;border-radius:var(--r-m);background:transparent;color:var(--ink-700);font-size:13.5px;font-weight:500;text-align:left;transition:background var(--t1),color var(--t1)}
 .rail-item svg{width:17px;height:17px;flex:0 0 17px;color:var(--ink-500)}
 .rail-item + .rail-item{margin-top:3px}
@@ -392,6 +393,8 @@ select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer}
 .st-pane.active{display:flex;animation:fadeIn var(--t1) var(--ease)}
 .st-h{flex:0 0 auto;font-size:16px;font-weight:600;padding-bottom:12px;margin-bottom:20px;border-bottom:1px solid var(--line)}
 .st-field{flex:0 0 auto;margin-bottom:20px}
+.st-pane[data-spane="update"] .st-field{margin-bottom:12px}
+.st-pane[data-spane="update"] .st-note{margin-top:6px}
 .st-l{display:block;font-size:13px;color:var(--ink-700);margin-bottom:8px}
 .st-row{display:flex;align-items:center;gap:10px}
 .st-row .ctl{flex:1;min-width:0}

@@ -34,7 +34,6 @@
 
     <!-- ===== 左栏 168px ===== -->
     <aside class="rail" aria-label="工作模块">
-      <div class="rail-title">工作模块</div>
       <div class="rail-group">采集与处理</div>
       <button class="rail-item active" type="button" data-module="collect" aria-current="true">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 3h11.2L9.4 8v5.2L6.6 11.6V8L2.4 3Z"/></svg>
@@ -779,23 +778,23 @@
         </div>
 
         <div class="st-pane" data-spane="update">
-          <h3 class="st-h">更新源（Gitee 主推送 · 局域网备用）</h3>
+          <h3 class="st-h">软件更新</h3>
           <div class="st-field">
-            <label class="st-l" for="setUpdateUrl">主更新源（Gitee）</label>
+            <label class="st-l" for="setUpdateUrl">更新地址（保持默认即可）</label>
             <div class="st-row">
               <input class="ctl" id="setUpdateUrl" type="text" placeholder="https://gitee.com/kenduzhushou/kenduzhushou/raw/main">
               <button class="btn-l2" id="btnSaveUpdateUrl" type="button">保存</button>
             </div>
-            <p class="st-note">默认从 Gitee（kenduzhushou/kenduzhushou）拉取版本清单与分片；失败时自动切换 GitHub、jsDelivr 镜像与局域网备用源。更新只替换 exe，data 目录保留。</p>
+            <p class="st-note">打开软件会自动检查新版本，点「立即更新」直接覆盖升级，原有记录不会丢。</p>
           </div>
           <div class="st-field">
-            <label class="st-l" for="setLanUpdateUrl">局域网备用更新源（共享文件夹）</label>
+            <label class="st-l" for="setLanUpdateUrl">备用地址（公司内网才需要，可不填）</label>
             <div class="st-row">
-              <input class="ctl" id="setLanUpdateUrl" type="text" placeholder="\\公司电脑\共享目录\kdzs 或 http://192.168.1.10:8765">
+              <input class="ctl" id="setLanUpdateUrl" type="text" placeholder="公司共享文件夹，或留空">
               <button class="btn-l2" id="btnPickLanDir" type="button">选择…</button>
               <button class="btn-l2" id="btnSaveLanUrl" type="button">保存</button>
             </div>
-            <p class="st-note">主源不可达时读取该目录 version.json / kdzs.exe；发布端执行 publish_lan.py</p>
+            <p class="st-note">连不上外网时填这个，软件自动从公司共享文件夹取新版。</p>
           </div>
           <div class="st-field">
             <div class="st-row">
@@ -822,7 +821,7 @@
       <div class="ab-plate">
         <div class="ab-plate-tag">UNIT / 01 · DESKTOP</div>
         <div class="ab-name">肯度助手</div>
-        <div class="ab-ver">v1.0.9 <span class="ab-badge">正式版</span></div>
+        <div class="ab-ver">v1.1.0 <span class="ab-badge">正式版</span></div>
         <div class="ab-line">面向肯度内部的效率工具：机构数据采集、公告文本清洗与电话话术管理</div>
       </div>
       <div class="ab-mods">
@@ -911,7 +910,7 @@
       <button class="mx" type="button" data-close aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <div class="update-body">
-      <div class="update-ver"><span id="upCur">当前 v1.0.9</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
+      <div class="update-ver"><span id="upCur">当前 v1.1.0</span><span class="update-arrow">→</span><b id="upNew">—</b></div>
       <p class="update-notes" id="upNotes"></p>
       <div class="update-status hidden" id="upStatus"></div>
       <div class="update-act">

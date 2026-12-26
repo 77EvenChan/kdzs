@@ -1,4 +1,4 @@
-/* 肯度助手 v1.0.9 · 真实接口版前端（原生 JS，无依赖）
+/* 肯度助手 v1.1.0 · 真实接口版前端（原生 JS，无依赖）
    后端：/api/v76/*（bootstrap / settings / regions / preview / start / stop / status /
    checkpoints/clear / retry_failed / probe / history / history/rerun / open_path / pick_dir /
    diagnostics / check_update / monitor/start / monitor/stop）
@@ -164,6 +164,7 @@
   function closeMask(refocus) {
     if (!openMask) return;
     if (openMask.id === 'mStorageFirst' && storageLocked) return;
+    if (openMask.id === 'mUpdate' && updateForce) return;
     var el = openMask, t = maskTrigger;
     el.classList.add('hidden');
     openMask = null; maskTrigger = null;
@@ -1531,17 +1532,18 @@
   function loadHistory() {
     var body = $('#histBody');
     body.innerHTML = '<tr><td colspan="10"><div class="shint" style="padding:8px 2px">加载中…</div></td></tr>';
-    apiGet('/history').then(function (r) {
-      if (!r || !r.ok) {
-        toast((r && r.error) || '加载任务历史失败');
-        body.innerHTML = '<tr><td colspan="10"><div class="shint" style="padding:8px 2px">加载失败</div></td></tr>';
-        return;
-      }
+    var load = function () { return apiGet('/history'); };
+    load().catch(function () {
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () { load().then(resolve, reject); }, 600);
+      });
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || '读取失败');
       historyItems = r.items || [];
       renderHistory(historyItems);
     }).catch(function (e) {
-      toast('加载任务历史失败：' + e.message);
-      body.innerHTML = '<tr><td colspan="10"><div class="shint" style="padding:8px 2px">加载失败</div></td></tr>';
+      toast('任务历史读取失败：' + (e.message === 'Failed to fetch' ? '服务未响应，请重开软件' : e.message));
+      body.innerHTML = '<tr><td colspan="10"><div class="shint" style="padding:8px 2px">读取失败，请关闭后重开软件</div></td></tr>';
     });
   }
 
@@ -1713,26 +1715,34 @@
     toast('已清理临时缓存（断点、历史与导出文件已保留）');
   });
 
-  var updateInfo = null;
+  var updateInfo = null, updateForce = false;
   function checkForUpdate(manual) {
     var btn = $('#btnCheckUpdate'), testBtn = $('#btnTestUpdate');
     var old = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '检查中…'; }
     if (testBtn) testBtn.disabled = true;
     if ($('#updateTestResult')) $('#updateTestResult').textContent = '检查中…';
-    return apiPost('/check_update', {}).then(function (r) {
+    var req = apiPost('/check_update', {}).catch(function () {
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () { apiPost('/check_update', {}).then(resolve, reject); }, 800);
+      });
+    });
+    return req.then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = old; }
       if (testBtn) testBtn.disabled = false;
       if (!r) return;
       if ($('#updateTestResult')) $('#updateTestResult').textContent = r.message || '';
       if (r.has_update) {
         updateInfo = r;
-        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.0.9');
+        updateForce = !!r.force;
+        $('#upCur').textContent = '当前 ' + (boot && boot.version ? boot.version : 'v1.1.0');
         $('#upNew').textContent = r.version || '';
-        $('#upNotes').textContent = r.notes || '功能优化与问题修复';
+        $('#upNotes').textContent = r.notes || '问题修复与功能优化';
         $('#upStatus').classList.add('hidden');
         $('#btnApplyUpdate').disabled = false;
         $('#btnApplyUpdate').textContent = '立即更新并重启';
+        var later = $('#mUpdate .update-act .tlink');
+        if (later) later.classList.toggle('hidden', updateForce);
         openMaskModal($('#mUpdate'), manual ? btn : null);
       } else if (manual) {
         toast(r.message || '当前已是最新版本');
@@ -1740,8 +1750,9 @@
     }).catch(function (e) {
       if (btn) { btn.disabled = false; btn.textContent = old; }
       if (testBtn) testBtn.disabled = false;
-      if ($('#updateTestResult')) $('#updateTestResult').textContent = '检查失败：' + e.message;
-      if (manual) toast('检查更新失败：' + e.message);
+      var msg = (e && e.message === 'Failed to fetch') ? '网络未连接或服务未响应' : ((e && e.message) || '未知错误');
+      if ($('#updateTestResult')) $('#updateTestResult').textContent = '检查失败：' + msg;
+      if (manual) toast('检查更新失败：' + msg + '，可稍后重试');
     });
   }
   $('#btnCheckUpdate').addEventListener('click', function () { checkForUpdate(true); });

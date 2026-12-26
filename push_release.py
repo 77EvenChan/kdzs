@@ -29,6 +29,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix="kdzs_release_")
     try:
         run(["git", "worktree", "add", "--detach", tmp, "HEAD"])
+        subprocess.run(["git", "branch", "-D", "release"], cwd=HERE,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        run(["git", "checkout", "--orphan", "release"], cwd=tmp)
+        run(["git", "rm", "-rf", "."], cwd=tmp)
+        # 清空后再复制，保证发布分支只有当前版本的 exe / 切片 / version.json
         dst = os.path.join(tmp, "release")
         os.makedirs(os.path.join(dst, "chunks"), exist_ok=True)
         shutil.copyfile(exe, os.path.join(dst, "kdzs.exe"))
@@ -37,12 +42,11 @@ def main():
         shutil.copyfile(ver, os.path.join(tmp, "version.json"))
         with open(ver, encoding="utf-8") as f:
             version = f.read().split('"version": "')[1].split('"')[0]
-        run(["git", "checkout", "--orphan", "release"], cwd=tmp)
-        run(["git", "rm", "-rf", "--cached", "."], cwd=tmp)
         run(["git", "add", "-A"], cwd=tmp)
         run(["git", "-c", "credential.helper=manager", "commit", "-q", "-m", "release: " + version], cwd=tmp)
         for remote in REMOTES:
-            run(["git", "-c", "credential.helper=manager", "push", "--force", remote, "release"], cwd=tmp)
+            run(["git", "-c", "http.proxy=", "-c", "https.proxy=",
+                 "-c", "credential.helper=manager", "push", "--force", remote, "release"], cwd=tmp)
         print("[release] 已发布 %s 到独立 release 分支" % version, flush=True)
     finally:
         subprocess.run(["git", "worktree", "remove", "--force", tmp], cwd=HERE,

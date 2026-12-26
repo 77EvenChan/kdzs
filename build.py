@@ -15,6 +15,8 @@ VERSION = "v1.3.2"
 NOTES = "更新器运行时目录隔离与重启重试，修复找不到 python313.dll"
 GITEE_BASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/main"
 GITHUB_BASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/main"
+GITEE_RELEASE = "https://gitee.com/kenduzhushou/kenduzhushou/raw/release"
+GITHUB_RELEASE = "https://raw.githubusercontent.com/77EvenChan/kdzs/release"
 CHUNK_SIZE = 8 * 1024 * 1024  # Gitee 公开仓库单文件 9MB 以内可匿名下载
 
 
@@ -65,16 +67,16 @@ def write_version(exe_path):
             cname = "kdzs.exe.part%02d" % idx
             with open(os.path.join(chunks_dir, cname), "wb") as cf:
                 cf.write(data)
-            chunks.append(GITEE_BASE + "/release/chunks/" + cname)
+            chunks.append(GITEE_RELEASE + "/release/chunks/" + cname)
             idx += 1
     info = {
         "version": VERSION,
         "force": True,
         "notes": NOTES,
-        # 老版本客户端不识别 chunks，url 保留 GitHub 直链以保证向后兼容；
-        # v1.0.5+ 客户端优先从 chunks（Gitee 分片）拉取，实现 Gitee 主推送
-        "url": GITHUB_BASE + "/release/kdzs.exe",
-        "gitee_url": GITEE_BASE + "/release/kdzs.exe",
+        # 二进制只放在独立 release 分支（每次强制覆盖，不累积历史）；
+        # main 仅保留轻量 version.json，老客户端照常读取 main/version.json 后跳到 release 分支下载
+        "url": GITHUB_RELEASE + "/release/kdzs.exe",
+        "gitee_url": GITEE_RELEASE + "/release/kdzs.exe",
         "chunks": chunks,
         "sha256": sha256_file(dst),
         "size": os.path.getsize(dst),

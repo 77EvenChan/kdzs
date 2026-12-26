@@ -15,8 +15,9 @@ _*.py
 新Logo预览.png
 界面区块编号参考.html
 测试报告*
-# 打包产物（发布时走 GitHub Releases）
+# 打包产物：不进 main 历史，改由独立 release 分支每次强制覆盖推送
 *.exe
-!release/kdzs.exe
+release/chunks/
+release/kdzs_setup.exe
 
 桌面文件清单_*.txt

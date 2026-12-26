@@ -34,7 +34,7 @@ python backup.py --restore <目录>  # 回滚到指定备份（回滚前自动�
 
 1. 统一提升 `app_web.py`、`v76_service.py`、`version_info.txt`、`build.py` 中的版本号。
 2. 运行 `python build.py`：自动执行质量门禁，生成单文件 `肯度助手.exe`、`release/kdzs.exe`、8MB 分片 `release/chunks/` 与 `version.json`（含 SHA256）。
-3. 同时推送 Gitee（`https://gitee.com/kenduzhushou/kenduzhushou.git`）与 GitHub（`https://github.com/77EvenChan/kdzs.git`），客户端自动拉取更新；需局域网兜底时再运行 `publish_lan.py`。
+3. 运行 `python push_release.py` 把最新 exe/分片强制覆盖到独立 `release` 分支（历史不累积二进制），再把 `main` 推送到 Gitee / GitHub；`main` 只保留轻量 `version.json`。需局域网兜底时再运行 `publish_lan.py`。
 
 ## 目录
 
